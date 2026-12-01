@@ -4,7 +4,7 @@ An unofficial, experimental port for **R36S running 64-bit ArkOS**. You need you
 
 ## Install
 
-1. Download [silksong.zip](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.1/silksong.zip) and extract it into the card’s `ports/` folder.
+1. Download [silksong.zip](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.2/silksong.zip) and extract it into the card’s `ports/` folder.
 2. Copy your GOG Linux installer (`.sh`) or extracted game folder into `ports/silksong/gamedata/`. Keep your original copy elsewhere because setup may remove the staged files.
 3. Open **Hollow Knight - Silksong** from **Ports**. Keep the handheld powered on while it patches the game offline. The game starts when setup finishes.
 
