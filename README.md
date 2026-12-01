@@ -4,6 +4,8 @@ Experimental, unofficial PortMaster port for **Hollow Knight: Silksong, GOG Linu
 
 ## Install on ArkOS
 
+**Game version:** Use GOG Linux build `1.0.29315`, the only build tested on the R36S. GOG also lists the newer Linux build `1.0.30000` (Patch 5). Its compatibility with this port is unverified. [GOG installer listing](https://www.gogdb.org/product/1558393671#downloads) · [Team Cherry’s Patch 5 announcement](https://www.teamcherry.com.au/blog/silksong-patch-5)
+
 No installable ZIP has been published yet. These steps apply once a release is available.
 
 1. Download the built **silksong.zip** from the release and extract it into the card's `ports` folder. Keep `Hollow Knight - Silksong.sh` beside the `silksong` directory.
