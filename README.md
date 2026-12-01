@@ -33,4 +33,10 @@ git -C portmaster-unity apply "$PWD/portmaster-unity.patch"
 bash package-first-launch.sh ./portmaster-unity /path/to/donors ./out
 ```
 
-The packaging script validates the archive before placing it in `out/silksong.zip`. Package builders supply the two [Unity donor APKs](DONOR.md). Players supply their own game files. PortMaster Unity's attribution and license are in [LICENSE.portmaster-unity](LICENSE.portmaster-unity).
+The packaging script validates the archive before placing it in `out/silksong.zip`. Package builders supply the two [Unity donor APKs](DONOR.md). Players supply their own game files.
+
+## License and acknowledgments
+
+The original Silksong port code, including the offline setup screen and packaging scripts, is available under the [MIT License](LICENSE). The port builds on PortMaster Unity. Its MIT license requires us to retain the upstream copyright and permission notice when we redistribute substantial portions of its code. [PortMaster Unity license](LICENSE.portmaster-unity)
+
+Thank you to Wild1walker for creating PortMaster Unity and sharing the tools that made this R36S port possible. [PortMaster Unity](https://github.com/wild1walker/portmaster-unity)
