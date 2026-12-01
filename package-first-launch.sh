@@ -5,7 +5,8 @@ if [ "$#" -ne 3 ]; then
     exit 2
 fi
 source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-pmu="$(cd -- "$1" && pwd)/setup-rs/tools/pmu.sh"
+upstream=$(cd -- "$1" && pwd)
+pmu="$upstream/setup-rs/tools/pmu.sh"
 donors=$(cd -- "$2" && pwd)
 donor_names=(donor-6000.0.50f1-il2cpp-arm64.apk donor-6000.0.50f1-mono-armv7.apk)
 for apk in "${donor_names[@]}"; do
@@ -19,9 +20,35 @@ output=$(cd -- "$3" && pwd)
 stage=$(mktemp -d -- "$output/.silksong-build.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 
+asmpatch_source="$upstream/tools/asmpatch"
+install -m 644 "$source_dir/SilksongShops.cs" "$asmpatch_source/src/Patches/SilksongShops.cs"
+if ! grep -q 'new SilksongShops()' "$asmpatch_source/src/Patch.cs"; then
+    sed -i '/new HollowKnightAspect(), new HollowKnightRenderSize(), new HollowKnightText(),/s/$/ new SilksongShops(),/' "$asmpatch_source/src/Patch.cs"
+fi
+grep -q 'new SilksongShops()' "$asmpatch_source/src/Patch.cs"
+if [ -z "${SILKSONG_ASMPATCH_BIN:-}" ]; then
+    "${DOTNET:-dotnet}" publish "$asmpatch_source/asmpatch.csproj" -c Release -r linux-arm64 --self-contained \
+        -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:PublishTrimmed=true \
+        -p:DebugType=none -p:TrimmerRemoveSymbols=true -o "$stage/asmpatch"
+    SILKSONG_ASMPATCH_BIN="$stage/asmpatch/asmpatch"
+fi
+test -s "$SILKSONG_ASMPATCH_BIN"
+
 bash "$pmu" port new silksong --config "$source_dir/port.toml" --out "$stage/port"
 launcher="$stage/port/Hollow Knight - Silksong.sh"
 awk '
+    /^# PORTMASTER:/ {
+        print
+        print "if [ \"${SILKSONG_ZRAM_WRAPPED:-0}\" = 0 ] && ! awk \047NR > 1 { found=1 } END { exit !found }\047 /proc/swaps; then"
+        print "  launcher=$(readlink -f \"$0\")"
+        print "  zram_helper=\"$(dirname \"$launcher\")/silksong/zram.sh\""
+        print "  if [ -r \"$zram_helper\" ]; then"
+        print "    export SILKSONG_ZRAM_WRAPPED=1 SILKSONG_ZRAM_MIB=768"
+        print "    exec sh \"$zram_helper\" bash \"$launcher\" \"$@\" >> \"$(dirname \"$zram_helper\")/zram.log\" 2>&1"
+        print "  fi"
+        print "fi"
+        wrapped++; next
+    }
     /^# ---- first launch:/ {
         print "# ---- first launch: Silksong offline setup"
         print "if [ ! -f \"$GAMEDIR/.setup_done\" ]; then"
@@ -41,17 +68,18 @@ awk '
     }
     /^# ---- the game is set up:/ { if (replacing) { replacing=0; ended++ } }
     !replacing { print }
-    END { if (seen != 1 || ended != 1) exit 1 }
+    END { if (seen != 1 || ended != 1 || wrapped != 1) exit 1 }
 ' "$launcher" > "$launcher.new"
 mv -- "$launcher.new" "$launcher"
 install -m 644 "$source_dir/setup-ui.sh" "$stage/port/silksong/setup/setup-ui.sh"
+install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
 bash -n "$launcher"
 bash -n "$stage/port/silksong/setup/setup-ui.sh"
-bash "$pmu" port package "$stage/port" --out "$stage/package" --donors "$donors"
+bash "$pmu" port package "$stage/port" --out "$stage/package" --donors "$donors" --asmpatch-bin "$SILKSONG_ASMPATCH_BIN"
 archive="$stage/package/silksong.zip"
 unzip -tq "$archive"
 entries=$(unzip -Z1 "$archive")
-for entry in 'Hollow Knight - Silksong.sh' 'silksong/setup/patchscript' 'silksong/setup/pmu' 'silksong/setup/setup-ui.sh'; do
+for entry in 'Hollow Knight - Silksong.sh' 'silksong/setup/patchscript' 'silksong/setup/pmu' 'silksong/setup/setup-ui.sh' 'silksong/setup/asmpatch' 'silksong/zram.sh'; do
     if ! grep -Fxq -- "$entry" <<< "$entries"; then
         printf 'Missing required package entry: %s\n' "$entry" >&2
         exit 1
