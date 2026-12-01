@@ -1,6 +1,6 @@
 # Hollow Knight: Silksong on R36S
 
-An unofficial, experimental port for **R36S running 64-bit ArkOS**. You need your own copy of **Silksong for Linux from GOG, version `1.0.29315`**, and about **24 GB of free space** on the card. Newer game versions are unverified. A clean first launch on the R36S still needs testing.
+An unofficial, experimental port for **R36S running 64-bit ArkOS**. You need your own copy of **Silksong for Linux from GOG, version `1.0.29315`**, and about **24 GB of free space** on the card. Newer game versions are unverified.
 
 ## Install
 
