@@ -1,0 +1,17 @@
+*.dll
+*.apk
+*.so
+*.exe
+*.bundle
+*.dat
+*.log
+*.zip
+*.7z
+*.pdb
+gamedata/
+Game_Data/
+donor/
+managed/
+
+/out/
+/portmaster-unity/

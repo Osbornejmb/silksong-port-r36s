@@ -1,0 +1,77 @@
+# Draft. Requires the local portmaster-unity donor-version change.
+[port]
+name = "silksong"
+title = "Hollow Knight - Silksong"
+route = "mono-arm64"
+aarch64_only = true
+exp = true
+availability = "paid"
+genres = ["action", "adventure", "platformer"]
+desc = "Experimental native ARM Linux port of Hollow Knight: Silksong."
+inst = "Supply your own GOG Linux game files."
+setup_time = "Unmeasured"
+
+[game]
+data = "Hollow Knight Silksong_Data"
+build = "linux"
+unity_versions = ["6000.0.50f1-uum-100966-branch1"]
+what = "Hollow Knight: Silksong for Linux, GOG build 1.0.29315"
+size_mb = 7765
+setup_space_mb = 24000
+developer = "Team Cherry"
+publisher = "Team Cherry"
+
+[player]
+donor_version = "6000.0.50f1"
+local_donors = false
+backend = "il2cpp"
+abi = "arm64-v8a"
+donors = ["donor-6000.0.50f1-il2cpp-arm64.apk", "donor-6000.0.50f1-mono-armv7.apk"]
+
+[convert]
+steps = ["shaders", "settings", "audio", "quality", "textures", "video"]
+
+[convert.shaders]
+from = ["glcore"]
+
+[convert.settings]
+graphics_apis = [11]
+audio_sample_rate = 0
+
+[convert.audio]
+pcm_budget_mb = 16
+lowmem_pcm_budget_mb = 16
+
+[convert.textures]
+scale = 0.375
+sharp_names = "SDF|tmpro|Font Texture"
+block = [6, 6]
+quality = "medium"
+mips = "keep"
+
+[convert.video]
+mode = "auto"
+max_height = 720
+ram_mb = 1024
+
+[android_data]
+asmpatch = "auto"
+streaming_assets = "loose"
+data_path = true
+video_shader = true
+name = "Silksong"
+package = "com.pmunity.silksong"
+
+[controls]
+"Select + Start" = "Quit (PortMaster launcher)"
+
+[runtime]
+UA_PAD_NAME = "Microsoft X-Box 360 pad"
+UA_RENDER_SIZE = "480x360 540x360"
+
+[[questions]]
+id = "TEXTURE_QUALITY"
+question = "Texture encoding quality?"
+options = [["medium", "Higher quality"], ["fast", "Shorter setup"]]
+default = "medium"
+convert_set = "textures.quality"

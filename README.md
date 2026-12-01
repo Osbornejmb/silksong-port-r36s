@@ -1,2 +1,36 @@
-# silksong-port-r36s
-Unofficial Silksong PortMaster source preview for the R36S
+# Silksong on R36S
+
+Experimental, unofficial PortMaster port for **Hollow Knight: Silksong, GOG Linux build 1.0.29315**, on a 64-bit R36S running ArkOS. The prototype ran on the R36S from a preconverted installation. The fresh-install flow still needs a handheld test.
+
+## Install on ArkOS
+
+No installable ZIP has been published yet. These steps apply once a release is available.
+
+1. Download the built **silksong.zip** from the release and extract it into the card's `ports` folder. Keep `Hollow Knight - Silksong.sh` beside the `silksong` directory.
+2. Put a copy of your GOG Linux installer (`.sh`) or extracted Linux game in `ports/silksong/gamedata/`. Keep the original outside that folder. Setup can consume the staged copy.
+3. Allow around **24 GB** of free space for conversion. The ZIP already contains the two Unity donor APKs.
+4. Open **Hollow Knight - Silksong** from Ports. The Silksong offline setup screen shows the active stage while the patcher converts the game, then launches it when setup completes. If setup stops, check `ports/silksong/patchlog.txt`. Relaunch to resume after fixing the reported issue.
+
+```text
+ports/
+  Hollow Knight - Silksong.sh
+  silksong/
+    gamedata/   ← your GOG Linux installer or extracted game
+    donor/      ← included in the port ZIP
+```
+
+Saves are stored in `ports/silksong/data/`. Keep a backup of that folder before reinstalling.
+
+## Build the ZIP
+
+On Linux or WSL with Docker, run the following from this checkout:
+
+```bash
+git clone https://github.com/wild1walker/portmaster-unity.git
+git -C portmaster-unity checkout 0562d07184674ef83a27f80892ff1ce8f6aba992
+git -C portmaster-unity submodule update --init --recursive
+git -C portmaster-unity apply "$PWD/portmaster-unity.patch"
+bash package-first-launch.sh ./portmaster-unity /path/to/donors ./out
+```
+
+The packaging script validates the archive before placing it in `out/silksong.zip`. Package builders supply the two [Unity donor APKs](DONOR.md). Players supply their own game files. PortMaster Unity's attribution and license are in [LICENSE.portmaster-unity](LICENSE.portmaster-unity).
