@@ -6,9 +6,9 @@ Experimental, unofficial PortMaster port for **Hollow Knight: Silksong, GOG Linu
 
 **Game version:** Use GOG Linux build `1.0.29315`, the only build tested on the R36S. GOG also lists the newer Linux build `1.0.30000` (Patch 5). Its compatibility with this port is unverified. [GOG installer listing](https://www.gogdb.org/product/1558393671#downloads) · [Team Cherry’s Patch 5 announcement](https://www.teamcherry.com.au/blog/silksong-patch-5)
 
-The experimental ARM64 installer ZIP has been built and checked. A GitHub release download and a clean first-launch test on the R36S are still pending. The steps below apply once the installer is available. GitHub’s **Code → Download ZIP** contains the source checkout.
+[Download the experimental installer pre-release](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.1). Archive integrity and donor extraction are verified. A clean first-launch test on the R36S is still pending. GitHub’s **Code → Download ZIP** contains the source checkout.
 
-1. Download the built **silksong.zip** from the release and extract it into the card's `ports` folder. Keep `Hollow Knight - Silksong.sh` beside the `silksong` directory.
+1. Download [silksong.zip](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.1/silksong.zip) and extract it into the card's `ports` folder. Keep `Hollow Knight - Silksong.sh` beside the `silksong` directory.
 2. Put a copy of your GOG Linux installer (`.sh`) or extracted Linux game in `ports/silksong/gamedata/`. Keep the original outside that folder. Setup can consume the staged copy.
 3. Allow around **24 GB** of free space for conversion. The ZIP already contains the two Unity donor APKs.
 4. Open **Hollow Knight - Silksong** from Ports. The Silksong offline setup screen shows the active stage while the patcher converts the game, then launches it when setup completes. If setup stops, check `ports/silksong/patchlog.txt`. Relaunch to resume after fixing the reported issue.
