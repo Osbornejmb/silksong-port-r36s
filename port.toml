@@ -55,7 +55,7 @@ max_height = 720
 ram_mb = 1024
 
 [android_data]
-asmpatch = "auto"
+asmpatch = ["auto", "hk-blur", "hk-text", "silksong-shops"]
 streaming_assets = "loose"
 data_path = true
 video_shader = true
@@ -67,7 +67,12 @@ package = "com.pmunity.silksong"
 
 [runtime]
 UA_PAD_NAME = "Microsoft X-Box 360 pad"
-UA_RENDER_SIZE = "480x360 540x360"
+UA_RENDER_SIZE = "400x300"
+UA_GPU_IDLE = "0"
+UA_PRESENT_THREAD = "1"
+UA_GL_REC = "auto"
+ASMPATCH_HK_BLUR = "half"
+ASMPATCH_HK_TEXT = "1.25"
 
 [[questions]]
 id = "TEXTURE_QUALITY"
