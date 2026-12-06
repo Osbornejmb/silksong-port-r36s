@@ -56,7 +56,7 @@ install -m 644 "$source_dir/upgrade-map.sh" "$stage/port/silksong/setup/upgrade-
 install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
 install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
 patchscript="$stage/port/silksong/setup/patchscript"
-# Rebuild the full-size map separately so it uses the same ASTC block size as upgrades.
+# Rebuild the full-size map separately and leave setup tools for the launcher's final patch.
 awk '
     /^  pm_convert "\$D" --config/ {
         print "  source \"$S/upgrade-map.sh\" || fail \"Map setup is missing.\""
@@ -73,8 +73,13 @@ awk '
         print "touch \"$GAMEDIR/.silksong-full-map-atlas\" || nowrite \"the map atlas mark\""
         seen++
     }
+    /^rm -rf "\$W" "\$S" "\$DONOR_DIR"$/ {
+        print "rm -rf \"$W\" \"$DONOR_DIR\""
+        cleanup++
+        next
+    }
     { print }
-    END { if (seen != 1 || converted != 1) exit 1 }
+    END { if (seen != 1 || converted != 1 || cleanup != 1) exit 1 }
 ' "$patchscript" > "$patchscript.new"
 mv -- "$patchscript.new" "$patchscript"
 bash -n "$launcher"
