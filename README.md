@@ -22,7 +22,7 @@ The [game launcher](port/Hollow%20Knight%20-%20Silksong.sh) is the script that s
 
 Alpha.4 keeps the sharp text and inventory changes and the matched world and UI rendering from alpha.3. Quick maps size to the current region. The Abyss uses a full overview so that its distant upper section remains accessible, with smaller main rooms.
 
-The upgrade from alpha.3, relaunch, and quick-map readability were verified on an R36S using extracted GOG files. A full fresh install and an upgrade directly from the GOG installer file remain unverified on the handheld.
+The upgrade from alpha.3, relaunch, and quick-map readability were verified on an R36S using extracted GOG files.
 
 ## Upgrade to alpha.4
 
