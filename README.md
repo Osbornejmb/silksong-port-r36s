@@ -2,7 +2,7 @@
 
 An unofficial Silksong port for the R36S running 64-bit ArkOS. It requires your own GOG Linux copy of Silksong, build `1.0.29315`.
 
-[Latest prerelease, v0.1.0-alpha.4](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.4)
+[Latest prerelease, v0.1.0-alpha.5](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.5)
 
 ## Fresh install
 
@@ -18,18 +18,23 @@ The [game launcher](port/Hollow%20Knight%20-%20Silksong.sh) is the script that s
 - `setup-ui.sh`, `upgrade.sh`, and `zram.sh` handle setup, upgrades, and temporary swap.
 - `SilksongNativeUi.cs`, `SilksongShops.cs`, `QuickMapPatch.cs`, and `SilksongQuickMap.cs` contain the Silksong-specific patches.
 
+## Alpha.5
+
+Alpha.5 fixes a first-launch setup error by keeping the setup tools available until the quick-map update finishes. Graphics, text, maps, and performance settings match alpha.4. The setup completion step was verified on an R36S using already-converted files.
+
 ## Alpha.4
 
 Alpha.4 keeps the sharp text and inventory changes and the matched world and UI rendering from alpha.3. Quick maps size to the current region. The Abyss uses a full overview so that its distant upper section remains accessible, with smaller main rooms.
 
 The upgrade from alpha.3, relaunch, and quick-map readability were verified on an R36S using extracted GOG files.
 
-## Upgrade to alpha.4
+## Upgrade or recover with alpha.5
 
 1. Back up `ports/silksong/data/`.
-2. Extract the [alpha.4 ZIP](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.4/silksong.zip) over your existing installation in the card’s `ports/` folder.
-3. Put your original GOG Linux installer or extracted game in `ports/silksong/gamedata/`.
-4. Open **Hollow Knight - Silksong**. The upgrade rebuilds the map atlas locally and reuses your saves and the rest of the converted game.
+2. Extract the [alpha.5 ZIP](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.5/silksong.zip) over your existing installation in the card’s `ports/` folder.
+3. Open **Hollow Knight - Silksong**. If alpha.4 already finished conversion but stopped at the quick-map update, this retries that step using the converted game files.
+
+When upgrading from alpha.3, put your original GOG Linux installer or extracted game in `ports/silksong/gamedata/` before launching. The quick-map update rebuilds the atlas locally and reuses your saves and the rest of the converted game.
 
 ## Build
 
