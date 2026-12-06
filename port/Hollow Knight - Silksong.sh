@@ -1,0 +1,138 @@
+#!/bin/bash
+# PORTMASTER: silksong.zip, Hollow Knight - Silksong.sh
+if [ "${SILKSONG_ZRAM_WRAPPED:-0}" = 0 ] && ! awk 'NR > 1 { found=1 } END { exit !found }' /proc/swaps; then
+  launcher=$(readlink -f "$0")
+  zram_helper="$(dirname "$launcher")/silksong/zram.sh"
+  if [ -r "$zram_helper" ]; then
+    export SILKSONG_ZRAM_WRAPPED=1 SILKSONG_ZRAM_MIB=768
+    exec sh "$zram_helper" bash "$launcher" "$@" >> "$(dirname "$zram_helper")/zram.log" 2>&1
+  fi
+fi
+
+XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+
+if [ -d "/opt/system/Tools/PortMaster/" ]; then
+  controlfolder="/opt/system/Tools/PortMaster"
+elif [ -d "/opt/tools/PortMaster/" ]; then
+  controlfolder="/opt/tools/PortMaster"
+elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then
+  controlfolder="$XDG_DATA_HOME/PortMaster"
+else
+  controlfolder="/roms/ports/PortMaster"
+fi
+
+source "$controlfolder/control.txt"
+[ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
+get_controls
+
+# Hollow Knight - Silksong on Unity's 64-bit (arm64) Android player, its own code run by Unity's Mono built for
+# 64-bit ARM Linux (shipped with the port), natively by portmaster-unity's ua_host: for systems
+# without a 32-bit userland, with no IL2CPP compile. On the first launch the setup builds the game
+# from your copy in ports/silksong/gamedata/ (see README.md there). Made with `pmu port new`
+# (mono-arm64 route).
+
+GAMEDIR="$(dirname -- "$(readlink -f -- "$0")")/silksong"
+cd "$GAMEDIR" || exit 1
+mv -f "$GAMEDIR/log.txt" "$GAMEDIR/log.prev.txt" 2>/dev/null
+> "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
+echo "Hollow Knight - Silksong: $CFW_NAME on $DEVICE_NAME ($DEVICE_ARCH), ${DISPLAY_WIDTH}x${DISPLAY_HEIGHT}, RAM $(awk '/MemTotal/{print int($2/1024)" MB"}' /proc/meminfo)"
+
+# ua_host and the game are 64-bit ARM programs
+if [ "$(uname -m)" != aarch64 ]; then
+  pm_message "Hollow Knight - Silksong needs a 64-bit ARM (aarch64) system (this one: $(uname -m))."
+  sleep 8
+  pm_finish
+  exit 1
+fi
+
+# Rockchip handhelds on vendor kernels (dArkOS, ArkOS): the video decoder's nodes are root-only while
+# ports run as a user, and the port's libpmhwdec (pmhwdec/) needs them for the videos. They are opened to
+# the video group for the game and put back exactly as they were when it ends (Knifethrower's fix;
+# PortMaster's Moonlight opens the same nodes). Nothing changes where they are usable already.
+pmhwdec_nodes=()
+if [ -d "$GAMEDIR/pmhwdec" ]; then
+  for n in /dev/vpu_service /dev/hevc_service; do
+    { [ -e "$n" ] && ! { [ -r "$n" ] && [ -w "$n" ]; }; } || continue
+    o=$(stat -c '%u:%g:%a' "$n") || continue
+    $ESUDO chgrp video "$n" && $ESUDO chmod 660 "$n" && pmhwdec_nodes+=("$n:$o") && echo "$n: opened to the video group (was $o)"
+  done
+fi
+pmhwdec_restore() {
+  local e n o
+  for e in "${pmhwdec_nodes[@]}"; do
+    n=${e%%:*}; o=${e#*:}
+    $ESUDO chown "${o%:*}" "$n"; $ESUDO chmod "${o##*:}" "$n"; echo "$n: put back ($o)"
+  done
+  pmhwdec_nodes=()
+}
+trap 'pmhwdec_restore; pm_message_end' EXIT   # funcs.txt set pm_message_end as the EXIT trap: a second trap replaces it
+
+# ---- first launch: Silksong offline setup
+if [ ! -f "$GAMEDIR/.setup_done" ]; then
+  if [ -r "$GAMEDIR/setup/setup-ui.sh" ]; then
+    source "$GAMEDIR/setup/setup-ui.sh"
+    silksong_setup_run && setup_ready=1
+  else
+    pm_message "Silksong setup files are missing. Extract the port ZIP again."
+  fi
+  if [ "${setup_ready:-0}" != 1 ]; then
+    sleep 8
+    pm_finish
+    exit 1
+  fi
+fi
+if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
+   [ ! -s "$GAMEDIR/managed-alpha4/Assembly-CSharp.dll" ] ||
+   [ ! -s "$GAMEDIR/managed-alpha4/SilksongQuickMap.dll" ]; then
+  pm_message "Preparing the Silksong quick-map update."
+  if ! source "$GAMEDIR/setup/upgrade.sh" || ! silksong_upgrade_alpha4; then
+    pm_message "Silksong could not update the installed game code. Check log.txt."
+    sleep 8
+    pm_finish
+    exit 1
+  fi
+  pm_message_end
+fi
+export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
+
+# ---- the game is set up: what a setup cut off right after it marked the game set up left behind,
+# and the setup files a release unzipped over the set-up game brings again, are not needed to play
+for d in setup donor gamedata/.setup; do
+  [ -d "$GAMEDIR/$d" ] && rm -rf "${GAMEDIR:?}/$d" && echo "removed $d: the setup's, not needed to play"
+done
+
+# the built-in pad reaches the game as an Android gamepad (ua_host: SDL GameController ->
+# KeyEvent and MotionEvent)
+export SDL_GAMECONTROLLERCONFIG="${SDL_GAMECONTROLLERCONFIG:-$sdl_controllerconfig}"
+# audio: SDL's own choice (a 64-bit program reaches the system's sound server or ALSA itself)
+export UA_FPS=${UA_FPS:-10}                     # a line of frame statistics every 10 s in log.txt
+# the game's options (port.env), and the setup's answers that apply when the game runs
+[ -f "$GAMEDIR/port.env" ] && source "$GAMEDIR/port.env"
+[ -f "$GAMEDIR/answers.env" ] && source "$GAMEDIR/answers.env"
+# ua_host's layers that leave the picture and the play as they are (docs/runtime.md; port.env or the
+# environment wins, an empty value turns one off): the methods a run compiled, compiled at the next launch
+# over the title and the first load; dynamic geometry in ranges of one buffer; Unity's GLES buffer pool in
+# O(1) lists (its own player versions); the main thread waiting for the last present at its frame's end
+[ -n "${UA_JIT_WARM+x}" ] || export UA_JIT_WARM=1
+[ -n "${UA_GL_ARENA+x}" ] || export UA_GL_ARENA=1
+[ -n "${UA_GLES_POOL+x}" ] || export UA_GLES_POOL=1
+[ -n "${UA_PRESENT_SYNC+x}" ] || export UA_PRESENT_SYNC=end
+# handhelds without analog sticks whose pad mapping still names a left stick: where PortMaster says there are
+# none (device_info.txt: ANALOG_STICKS=0), auto means a pad without sticks
+if [ "${ANALOG_STICKS:-2}" = 0 ]; then
+  case "${UA_DPAD_STICK:-}" in auto|auto,both) export UA_DPAD_STICK=${UA_DPAD_STICK/auto/1} ;; esac
+fi
+# a Wwise game: ua_host's own Wwise player plays the banks the setup converted (set UA_WWISE_DATA= empty for none)
+[ -d "$GAMEDIR/wwise" ] && export UA_WWISE_DATA="${UA_WWISE_DATA-$GAMEDIR/wwise}"
+# an FMOD Studio game: ua_host's own FMOD player plays the banks the setup converted (set UA_FMOD_DATA= empty for none)
+[ -d "$GAMEDIR/fmod" ] && export UA_FMOD_DATA="${UA_FMOD_DATA-$GAMEDIR/fmod}"
+chmod +x "$GAMEDIR/ua_host"
+[ -f "$GAMEDIR/pmhwdec/pmhwdec-cedard" ] && chmod +x "$GAMEDIR/pmhwdec/pmhwdec-cedard"   # libpmhwdec's Allwinner decoder, where the port ships it
+
+$GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" &   # exit hotkey only
+pm_platform_helper "$GAMEDIR/ua_host"
+
+./ua_host "$GAMEDIR"
+echo "game exited ($?)"
+
+pm_finish

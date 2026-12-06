@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$#" -ne 3 ]; then
+    printf 'Usage: %s PATCHED_PORTMASTER_UNITY_CHECKOUT DONOR_DIRECTORY OUTPUT_DIRECTORY\n' "$0" >&2
+    exit 2
+fi
+source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+upstream=$(cd -- "$1" && pwd)
+pmu="$upstream/setup-rs/tools/pmu.sh"
+donors=$(cd -- "$2" && pwd)
+donor_names=(donor-6000.0.50f1-il2cpp-arm64.apk donor-6000.0.50f1-mono-armv7.apk)
+for apk in "${donor_names[@]}"; do
+    if [ ! -s "$donors/$apk" ]; then
+        printf 'Missing donor: %s\n' "$donors/$apk" >&2
+        exit 1
+    fi
+done
+mkdir -p -- "$3"
+output=$(cd -- "$3" && pwd)
+stage=$(mktemp -d -- "$output/.silksong-build.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+
+asmpatch_source="$stage/asmpatch-source"
+mkdir -- "$asmpatch_source"
+cp -R -- "$upstream/tools/asmpatch/src" "$upstream/tools/asmpatch/asmpatch.csproj" "$asmpatch_source/"
+install -m 644 "$source_dir/SilksongShops.cs" "$asmpatch_source/src/Patches/SilksongShops.cs"
+if ! grep -q 'new SilksongShops()' "$asmpatch_source/src/Patch.cs"; then
+    sed -i '/new HollowKnightAspect(), new HollowKnightRenderSize(), new HollowKnightText(),/s/$/ new SilksongShops(),/' "$asmpatch_source/src/Patch.cs"
+fi
+grep -q 'new SilksongShops()' "$asmpatch_source/src/Patch.cs"
+install -m 644 "$source_dir/SilksongNativeUi.cs" "$asmpatch_source/src/Patches/SilksongNativeUi.cs"
+if ! grep -q 'new SilksongNativeUi()' "$asmpatch_source/src/Patch.cs"; then
+    sed -i '/new SilksongShops(),/s/$/ new SilksongNativeUi(),/' "$asmpatch_source/src/Patch.cs"
+fi
+grep -q 'new SilksongNativeUi()' "$asmpatch_source/src/Patch.cs"
+install -m 644 "$source_dir/QuickMapPatch.cs" "$asmpatch_source/src/Patches/SilksongQuickMapPatch.cs"
+if ! grep -q 'new SilksongQuickMapPatch()' "$asmpatch_source/src/Patch.cs"; then
+    sed -i '/new SilksongNativeUi(),/s/$/ new SilksongQuickMapPatch(),/' "$asmpatch_source/src/Patch.cs"
+fi
+grep -q 'new SilksongQuickMapPatch()' "$asmpatch_source/src/Patch.cs"
+bash "$source_dir/build-quick-map.sh" "${SILKSONG_UNITY_MANAGED:?Set the local Unity managed reference directory}" "$stage/map-helper"
+map_helper="$stage/map-helper/SilksongQuickMap.dll"
+"${DOTNET:-dotnet}" publish "$asmpatch_source/asmpatch.csproj" -c Release -r linux-arm64 --self-contained \
+    -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:PublishTrimmed=true \
+    -p:DebugType=none -p:TrimmerRemoveSymbols=true -o "$stage/asmpatch"
+asmpatch_bin="$stage/asmpatch/asmpatch"
+test -s "$asmpatch_bin"
+test -s "${SILKSONG_LETTERBOX_HOST:-}"
+
+bash "$pmu" port new silksong --config "$source_dir/port.toml" --out "$stage/port"
+launcher="$stage/port/Hollow Knight - Silksong.sh"
+install -m 755 "$source_dir/../Hollow Knight - Silksong.sh" "$launcher"
+install -m 644 "$source_dir/setup-ui.sh" "$stage/port/silksong/setup/setup-ui.sh"
+install -m 644 "$source_dir/upgrade.sh" "$stage/port/silksong/setup/upgrade.sh"
+install -m 644 "$source_dir/upgrade-map.sh" "$stage/port/silksong/setup/upgrade-map.sh"
+install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
+install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
+patchscript="$stage/port/silksong/setup/patchscript"
+# Rebuild the full-size map separately so it uses the same ASTC block size as upgrades.
+awk '
+    /^  pm_convert "\$D" --config/ {
+        print "  source \"$S/upgrade-map.sh\" || fail \"Map setup is missing.\""
+        print "  if [ ! -s \"$W/map-atlas.bundle\" ]; then"
+        print "    silksong_prepare_map_atlas \"$W\" \"$D\" || fail \"Could not rebuild the map atlas.\""
+        print "  fi"
+        print
+        print "  map_target=\"$D/StreamingAssets/aa/StandaloneLinux64/atlases_assets_assets/sprites/_atlases/hornet_map.spriteatlas.bundle\""
+        print "  cp -- \"$W/map-atlas.bundle\" \"$map_target.next\" && mv -f -- \"$map_target.next\" \"$map_target\" || fail \"Could not install the map atlas.\""
+        converted++
+        next
+    }
+    /^touch "\$GAMEDIR\/\$READY"/ {
+        print "touch \"$GAMEDIR/.silksong-full-map-atlas\" || nowrite \"the map atlas mark\""
+        seen++
+    }
+    { print }
+    END { if (seen != 1 || converted != 1) exit 1 }
+' "$patchscript" > "$patchscript.new"
+mv -- "$patchscript.new" "$patchscript"
+bash -n "$launcher"
+bash -n "$patchscript"
+bash -n "$stage/port/silksong/setup/setup-ui.sh"
+bash -n "$stage/port/silksong/setup/upgrade.sh"
+bash -n "$stage/port/silksong/setup/upgrade-map.sh"
+bash "$pmu" port package "$stage/port" --out "$stage/package" --donors "$donors" --asmpatch-bin "$asmpatch_bin"
+archive="$stage/package/silksong.zip"
+# port package selects the ARM64 host independently of --ua-host.
+python3 - "$archive" "$SILKSONG_LETTERBOX_HOST" <<'PY'
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+archive, runtime = map(Path, sys.argv[1:])
+updated = archive.with_suffix(".updated.zip")
+with ZipFile(archive) as source, ZipFile(updated, "w") as out:
+    entries = source.infolist()
+    assert sum(entry.filename == "silksong/ua_host" for entry in entries) == 1
+    for entry in entries:
+        data = runtime.read_bytes() if entry.filename == "silksong/ua_host" else source.read(entry)
+        out.writestr(entry, data)
+updated.replace(archive)
+PY
+unzip -p "$archive" silksong/ua_host | cmp - "$SILKSONG_LETTERBOX_HOST"
+unzip -p "$archive" 'Hollow Knight - Silksong.sh' | cmp - "$launcher"
+unzip -p "$archive" silksong/setup/SilksongQuickMap.dll | cmp - "$map_helper"
+unzip -p "$archive" silksong/setup/asmpatch | cmp - "$asmpatch_bin"
+unzip -tq "$archive"
+entries=$(unzip -Z1 "$archive")
+for entry in 'Hollow Knight - Silksong.sh' 'silksong/setup/patchscript' 'silksong/setup/pmu' 'silksong/setup/setup-ui.sh' 'silksong/setup/upgrade.sh' 'silksong/setup/upgrade-map.sh' 'silksong/setup/asmpatch' 'silksong/setup/SilksongQuickMap.dll' 'silksong/zram.sh'; do
+    if ! grep -Fxq -- "$entry" <<< "$entries"; then
+        printf 'Missing required package entry: %s\n' "$entry" >&2
+        exit 1
+    fi
+done
+if grep -Eiq '(\.(obb|bundle|dat|log|pdb)$|(^|/)(\.setup_done|answers\.env|Restore_Points[0-9]*|batch|tests?|managed-(optimization|performance)|optimizations\.env|Assembly-CSharp[^/]*\.dll)($|/)|Silksong Test [0-9]+|benchmark|cheat|R36SMapCarousel|LaceEntry)' <<< "$entries"; then
+    printf 'Package contains private or generated game data.\n' >&2
+    exit 1
+fi
+# The packager strips the unused ARMv7 native libraries from the Mono donor.
+verify_donor() {
+    local name=$1 entry
+    shift
+    unzip -p "$archive" "silksong/donor/$name" > "$stage/packaged-donor.apk"
+    unzip -tq "$stage/packaged-donor.apk"
+    for entry; do
+        if ! cmp -s <(unzip -p "$donors/$name" "$entry") <(unzip -p "$stage/packaged-donor.apk" "$entry") ||
+           ! unzip -Z1 "$stage/packaged-donor.apk" | grep -Fx -- "$entry" >/dev/null; then
+            printf 'Missing or incorrect donor payload: %s in %s\n' "$entry" "$name" >&2
+            exit 1
+        fi
+    done
+}
+verify_donor "${donor_names[0]}" lib/arm64-v8a/libunity.so lib/arm64-v8a/libmain.so
+verify_donor "${donor_names[1]}" assets/bin/Data/Managed/UnityEngine.CoreModule.dll
+apk_count=$(grep -Eic '\.apk$' <<< "$entries")
+if [ "$apk_count" -ne "${#donor_names[@]}" ]; then
+    printf 'Package contains unexpected APKs.\n' >&2
+    exit 1
+fi
+mv -f -- "$archive" "$output/silksong.zip"

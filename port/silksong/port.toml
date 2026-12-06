@@ -45,6 +45,7 @@ lowmem_pcm_budget_mb = 16
 [convert.textures]
 scale = 0.375
 sharp_names = "SDF|tmpro|Font Texture"
+exact_names = '^sactx-0-4096x4096-BC7-Hornet_Map-52145ae4$'
 block = [6, 6]
 quality = "medium"
 mips = "keep"
@@ -55,7 +56,7 @@ max_height = 720
 ram_mb = 1024
 
 [android_data]
-asmpatch = ["auto", "hk-blur", "hk-text", "silksong-shops"]
+asmpatch = ["auto", "hk-blur", "hk-text", "silksong-shops", "silksong-native-ui"]
 streaming_assets = "loose"
 data_path = true
 video_shader = true
@@ -67,10 +68,14 @@ package = "com.pmunity.silksong"
 
 [runtime]
 UA_PAD_NAME = "Microsoft X-Box 360 pad"
-UA_RENDER_SIZE = "400x300"
+UA_RENDER_SIZE = "352x220"
+UA_ASPECT = "8:5"
+UA_RENDER_SIZE_VAR = "SILKSONG_WORLD_SIZE"
 UA_GPU_IDLE = "0"
-UA_PRESENT_THREAD = "1"
+UA_PRESENT_THREAD = "full"
+UA_PRESENT_LETTERBOX = "1"
 UA_GL_REC = "auto"
+UA_FRAME_RATE = "30"
 ASMPATCH_HK_BLUR = "half"
 ASMPATCH_HK_TEXT = "1.25"
 
