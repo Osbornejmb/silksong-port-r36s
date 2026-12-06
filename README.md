@@ -2,9 +2,9 @@
 
 An unofficial Silksong port for the R36S running 64-bit ArkOS. It requires your own GOG Linux copy of Silksong, build `1.0.29315`.
 
-[Latest verified release, v0.1.0-alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.3)
+[Latest prerelease, v0.1.0-alpha.4](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.4)
 
-## Install alpha.3
+## Install
 
 Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux installer or extracted game to `ports/silksong/gamedata/` and open **Hollow Knight - Silksong** from the handheld’s Ports menu. Keep your original installer elsewhere and allow about 24 GB for a fresh conversion.
 
@@ -18,7 +18,7 @@ The [game launcher](port/Hollow%20Knight%20-%20Silksong.sh) is the script that s
 - `setup-ui.sh`, `upgrade.sh`, and `zram.sh` handle setup, upgrades, and temporary swap.
 - `SilksongNativeUi.cs`, `SilksongShops.cs`, `QuickMapPatch.cs`, and `SilksongQuickMap.cs` contain the Silksong-specific patches.
 
-## Alpha.4 candidate
+## Alpha.4
 
 The candidate keeps the sharp text and inventory changes and the matched world and UI rendering from alpha.3. Quick maps size to the current region. The Abyss uses a full overview so that its distant upper section remains accessible, with smaller main rooms.
 
