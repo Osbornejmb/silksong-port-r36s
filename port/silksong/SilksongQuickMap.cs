@@ -23,15 +23,17 @@ public static class SilksongQuickMap
         yield return new WaitForSecondsRealtime(0.35f);
         if (!root) yield break;
         var renderers = root.GetComponentsInChildren<Renderer>(false);
+        bool abyssDetail = zone == 37;
+        float x0, y0, x1, y1, depth;
         Camera camera = null;
         foreach (var candidate in Camera.allCameras)
         {
             if (!candidate.enabled || !candidate.orthographic ||
                 (candidate.name != "Map Camera" && candidate.name != "HudCamera")) continue;
-            if (!Bounds(candidate, renderers, out _, out _, out _, out _, out _)) continue;
+            if (!Bounds(candidate, renderers, abyssDetail, out x0, out y0, out x1, out y1, out depth)) continue;
             if (camera == null || candidate.name == "Map Camera") camera = candidate;
         }
-        if (camera == null || !Bounds(camera, renderers, out float x0, out float y0, out float x1, out float y1, out _))
+        if (camera == null || !Bounds(camera, renderers, abyssDetail, out x0, out y0, out x1, out y1, out depth))
         {
             yield break;
         }
@@ -47,7 +49,7 @@ public static class SilksongQuickMap
         if (zone == 13) fit = Mathf.Min(fit, 2.2f);
         var scale = root.localScale;
         root.localScale = new Vector3(scale.x * fit, scale.y * fit, scale.z);
-        if (Bounds(camera, renderers, out x0, out y0, out x1, out y1, out float depth))
+        if (Bounds(camera, renderers, abyssDetail, out x0, out y0, out x1, out y1, out depth))
         {
             Vector3 center = new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, depth);
             Vector3 desired = new Vector3(0.5f, 0.48f, depth);
@@ -55,7 +57,7 @@ public static class SilksongQuickMap
         }
     }
 
-    static bool Bounds(Camera camera, Renderer[] renderers, out float x0, out float y0,
+    static bool Bounds(Camera camera, Renderer[] renderers, bool abyssDetail, out float x0, out float y0,
         out float x1, out float y1, out float depth)
     {
         x0 = y0 = float.PositiveInfinity;
@@ -83,8 +85,10 @@ public static class SilksongQuickMap
                 }
                 continue;
             }
-            if (!(renderer is SpriteRenderer sprite) || !sprite.sprite || sprite.color.a <= 0.01f ||
+            var sprite = renderer as SpriteRenderer;
+            if (!sprite || !sprite.sprite || sprite.color.a <= 0.01f ||
                 !sprite.GetComponent("GameMapScene")) continue;
+            if (abyssDetail && sprite.name.StartsWith("Abyss_09", System.StringComparison.Ordinal)) continue;
             // Tight sprite geometry excludes transparent padding when the atlas provides it.
             var transform = sprite.transform;
             foreach (var vertex in sprite.sprite.vertices)

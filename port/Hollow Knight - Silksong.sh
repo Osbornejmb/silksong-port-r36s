@@ -93,6 +93,17 @@ if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
   fi
   pm_message_end
 fi
+# Refresh the quick-map helper when installing over an already patched game.
+map_helper="$GAMEDIR/setup/SilksongQuickMap.dll"
+installed_helper="$GAMEDIR/managed-alpha4/SilksongQuickMap.dll"
+if [ -s "$map_helper" ] && ! cmp -s "$map_helper" "$installed_helper"; then
+  if ! cp -- "$map_helper" "$installed_helper.next" || ! mv -f -- "$installed_helper.next" "$installed_helper"; then
+    pm_message "Silksong could not update the quick-map helper. Check free space and try again."
+    sleep 8
+    pm_finish
+    exit 1
+  fi
+fi
 export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
 
 # ---- the game is set up: what a setup cut off right after it marked the game set up left behind,
