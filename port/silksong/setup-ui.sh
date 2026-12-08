@@ -12,8 +12,13 @@ silksong_setup_run() {
     fi
     export GAMEDIR DEVICE_ARCH controlfolder
     silksong_setup_screen '01 / Preparing game files' 'Checking the GOG build and available space.'
-    bash "$script" | while IFS= read -r line || [ -n "$line" ]; do
+    # The loop reads from <( ) and not from a pipe: a pipe would run it in a subshell, and the
+    # launcher could then never close the last message (its portmsg PID would be lost).
+    status=1
+    while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in
+            SETUP_STATUS:*)
+                status=${line#SETUP_STATUS:} ;;
             '== '*"Unity's Android player"*)
                 silksong_setup_screen '02 / Preparing the runtime' 'Reading the bundled Unity donors.' ;;
             '== '*"converting the game"*)
@@ -25,8 +30,7 @@ silksong_setup_run() {
             PATCH_FAIL_MSG:*)
                 silksong_setup_screen 'Setup paused' "${line#PATCH_FAIL_MSG:}" ;;
         esac
-    done
-    status=${PIPESTATUS[0]}
+    done < <(bash "$script"; echo "SETUP_STATUS:$?")
     if [ "$status" -eq 0 ] && [ -f "$GAMEDIR/.setup_done" ]; then
         pm_message_end
         return 0
