@@ -8,7 +8,7 @@ An unofficial Silksong port for the R36S. Use your own GOG Linux copy (build `1.
 
 - **R36S** (64-bit ArkOS)
 - **Miyoo Flip** (spruceOS 4.6.0)
-- **RG353V** (64-bit dArkOS, tested through conversion on alpha.5. Alpha.6 boot is still unverified.)
+- **RG353V** (64-bit dArkOS)
 
 ## Fresh install
 
@@ -22,8 +22,6 @@ Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux in
 4. Open **Hollow Knight - Silksong** from the Ports menu.
 
 If alpha.4 or alpha.5 finished conversion but stopped at “Preparing the Silksong quick-map update,” alpha.6 can read the game assemblies from the existing converted APK and retry the update. If it still stops, include the relevant section of `ports/silksong/log.txt` when reporting the issue.
-
-Full fresh conversion and boot with alpha.6 are still unverified on physical R36S and RG353V handhelds.
 
 ## Build
 
