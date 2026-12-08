@@ -1,12 +1,14 @@
 # Hollow Knight: Silksong on R36S
 
-An unofficial Silksong port for the R36S running 64-bit ArkOS. It requires your own GOG Linux copy of Silksong, build `1.0.29315`.
+An unofficial Silksong port for the R36S running 64-bit ArkOS. The documented installation uses your own GOG Linux copy of Silksong, build `1.0.29315`.
 
 [Download alpha.6](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.6/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.6)
 
 ## Fresh install
 
 Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux installer or extracted game to `ports/silksong/gamedata/` and open **Hollow Knight - Silksong** from the handheld’s Ports menu. Keep your original installer elsewhere and allow about 24 GB for a fresh conversion.
+
+A contributor also confirmed that their Steam Linux game files passed setup and reached gameplay on a Miyoo Flip running spruceOS 4.6.0. The tested Steam build was `22479045` (app `1030300`, Linux depot `1030303`, manifest `7921642076658611197`). This report covers that exact build and device. [Test report](https://github.com/Osbornejmb/silksong-port-r36s/issues/3#issuecomment-7521989725)
 
 ## Upgrade or recover
 
