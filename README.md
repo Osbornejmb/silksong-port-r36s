@@ -19,10 +19,6 @@ If alpha.4 or alpha.5 finished conversion but stopped at “Preparing the Silkso
 
 Full fresh conversion and boot with alpha.6 are still unverified on physical R36S and RG353V handhelds.
 
-## Community testing
-
-A community member reported running alpha.4 and upgrading to alpha.5 on a Miyoo Flip with spruceOS. They also reported a blank progress screen during conversion. Follow [issue #3](https://github.com/Osbornejmb/silksong-port-r36s/issues/3) for Flip testing and contributions. The exact Steam Linux game build and gameplay compatibility are still being checked.
-
 ## Build
 
 Use a locally patched PortMaster Unity checkout and the [local donor build instructions](DONOR.md). The map helper compiles against the matching Unity managed references supplied by the builder.
