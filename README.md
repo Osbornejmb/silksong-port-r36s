@@ -2,7 +2,7 @@
 
 An unofficial Silksong port for the R36S running 64-bit ArkOS. It requires your own GOG Linux copy of Silksong, build `1.0.29315`.
 
-[Download alpha.5](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.5/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.5)
+[Download alpha.6](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.6/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.6)
 
 ## Fresh install
 
@@ -10,9 +10,18 @@ Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux in
 
 ## Upgrade or recover
 
-Back up `ports/silksong/data/`, extract the alpha.5 ZIP over the existing port, and open the game. If alpha.4 finished conversion but stalled at the quick-map update, alpha.5 retries using the converted files.
+1. Back up your saves in `ports/silksong/data/`.
+2. Extract the alpha.6 ZIP over the existing installation in the card’s `ports/` folder. Allow file replacement and keep your converted files.
+3. If you are upgrading from alpha.3, put your original GOG Linux installer (`.sh`) or extracted game files back in `ports/silksong/gamedata/` so the updater can rebuild the full-size map. If you are on alpha.2, upgrade to alpha.3 first, then follow these steps.
+4. Open **Hollow Knight - Silksong** from the Ports menu.
 
-From alpha.3, put the original GOG files back in `gamedata/` before launching so the map atlas can be rebuilt. From alpha.2, upgrade to alpha.3 first.
+If alpha.4 or alpha.5 finished conversion but stopped at “Preparing the Silksong quick-map update,” alpha.6 can read the game assemblies from the existing converted APK and retry the update. If it still stops, include the relevant section of `ports/silksong/log.txt` when reporting the issue.
+
+Full fresh conversion and boot with alpha.6 are still unverified on physical R36S and RG353V handhelds.
+
+## Community testing
+
+A community member reported running alpha.4 and upgrading to alpha.5 on a Miyoo Flip with spruceOS. They also reported a blank progress screen during conversion. Follow [issue #3](https://github.com/Osbornejmb/silksong-port-r36s/issues/3) for Flip testing and contributions. The exact Steam Linux game build and gameplay compatibility are still being checked.
 
 ## Build
 
