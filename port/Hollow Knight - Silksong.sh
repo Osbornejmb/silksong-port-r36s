@@ -22,7 +22,27 @@ else
 fi
 
 source "$controlfolder/control.txt"
+# spruceOS: its mod replaces pm_message with an echo to /dev/null, so the setup screen stays blank.
+# Keep PortMaster's own pm_message (portmsg draws fine there) and put it back after the mod.
+portmaster_pm_message=$(declare -f pm_message)
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
+if [ "$CFW_NAME" = spruce ] && [ -x "$PM_MSG_BIN" ]; then
+  eval "$portmaster_pm_message"
+  # portmsg can miss a kill that arrives while it is still starting. PortMaster's pm_message_close
+  # then waits on it forever, so the next message never shows. Give it 2 s, then force it.
+  pm_message_close() {
+    [ -n "$PM_MSG_PID" ] || return 0
+    kill "$PM_MSG_PID" 2> /dev/null
+    local tries=0
+    while kill -0 "$PM_MSG_PID" 2> /dev/null && [ "$tries" -lt 10 ]; do
+      sleep 0.2
+      tries=$((tries + 1))
+    done
+    kill -9 "$PM_MSG_PID" 2> /dev/null
+    wait "$PM_MSG_PID" 2> /dev/null
+    PM_MSG_PID=""
+  }
+fi
 get_controls
 
 # Hollow Knight - Silksong on Unity's 64-bit (arm64) Android player, its own code run by Unity's Mono built for
