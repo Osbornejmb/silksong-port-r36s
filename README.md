@@ -16,12 +16,19 @@ Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux in
 
 ## Upgrade or recover
 
-1. Back up your saves in `ports/silksong/data/`.
-2. Extract the alpha.6 ZIP over the existing installation in the card’s `ports/` folder. Allow file replacement and keep your converted files.
-3. If you are upgrading from alpha.3, put your original GOG Linux installer (`.sh`) or extracted game files back in `ports/silksong/gamedata/` so the updater can rebuild the full-size map. If you are on alpha.2, upgrade to alpha.3 first, then follow these steps.
-4. Open **Hollow Knight - Silksong** from the Ports menu.
+### Before you start
 
-If alpha.4 or alpha.5 finished conversion but stopped at “Preparing the Silksong quick-map update,” alpha.6 can read the game assemblies from the existing converted APK and retry the update. If it still stops, include the relevant section of `ports/silksong/log.txt` when reporting the issue.
+Copy `ports/silksong/data/` from your card to a safe place. This folder holds your saves.
+
+If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.3/silksong.zip) and unzip it into the card’s `ports/` folder. Choose **Replace** if asked and keep the existing `silksong` folder. Open the game from the Ports menu. Once it reaches the title screen, quit and follow the alpha.6 steps below as an alpha.3 user.
+
+### Install alpha.6
+
+1. [Download alpha.6](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.6/silksong.zip) and unzip it into your card’s `ports/` folder. Choose **Replace** if asked. Leave your existing `silksong` folder on the card so the update can reuse the game files already there.
+2. **From alpha.3:** Put your original GOG Linux installer (the `.sh` file) or extracted GOG game files into `ports/silksong/gamedata/`. The update uses these files to rebuild the map. **From alpha.4 or alpha.5:** If the first setup already finished preparing your game files, go straight to step 3.
+3. Open **Hollow Knight - Silksong** from the Ports menu. Let the update finish, then check that your existing save loads.
+
+If alpha.4 or alpha.5 stopped at **Preparing the Silksong quick-map update**, follow the same steps. Alpha.6 can retry that step using the game files already on your card. If it gets stuck again, include the last few lines of `ports/silksong/log.txt` in your report.
 
 ## Build
 
