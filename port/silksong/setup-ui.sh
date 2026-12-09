@@ -30,7 +30,7 @@ silksong_setup_run() {
             PATCH_FAIL_MSG:*)
                 silksong_setup_screen 'Setup paused' "${line#PATCH_FAIL_MSG:}" ;;
         esac
-    done < <(bash "$script"; echo "SETUP_STATUS:$?")
+    done < <(bash "$script"; printf '\nSETUP_STATUS:%s\n' "$?")
     if [ "$status" -eq 0 ] && [ -f "$GAMEDIR/.setup_done" ]; then
         pm_message_end
         return 0
