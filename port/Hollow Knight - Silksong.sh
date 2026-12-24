@@ -5,7 +5,7 @@ if [ "${SILKSONG_ZRAM_WRAPPED:-0}" = 0 ] && ! awk 'NR > 1 { found=1 } END { exit
   zram_helper="$(dirname "$launcher")/silksong/zram.sh"
   if [ -r "$zram_helper" ]; then
     export SILKSONG_ZRAM_WRAPPED=1 SILKSONG_ZRAM_MIB=768
-    exec sh "$zram_helper" bash "$launcher" "$@" >> "$(dirname "$zram_helper")/zram.log" 2>&1
+    exec sh "$zram_helper" bash "$launcher" "$@" > "$(dirname "$zram_helper")/zram.log" 2>&1
   fi
 fi
 
