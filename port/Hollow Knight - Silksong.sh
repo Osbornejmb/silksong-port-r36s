@@ -101,6 +101,35 @@ if [ ! -f "$GAMEDIR/.setup_done" ]; then
     exit 1
   fi
 fi
+# ---- a setup folder beside existing saves means a new release was just extracted: copy the saves
+# before anything changes. save-backup/ is the newest copy, save-backup-old/ the one before it.
+silksong_backup_saves() {
+  local saves="$GAMEDIR/data/external" new="$GAMEDIR/save-backup.new" folder found=0
+  rm -rf -- "$new"
+  for folder in "$saves"/*/; do
+    [ -d "$folder" ] || continue
+    [ "$(basename "$folder")" != il2cpp ] || continue   # game code, not saves
+    mkdir -p -- "$new" && cp -R -- "${folder%/}" "$new/" || return 1
+    found=1
+  done
+  [ "$found" = 1 ] || return 0
+  sync
+  if [ -d "$GAMEDIR/save-backup" ]; then
+    rm -rf -- "$GAMEDIR/save-backup-old" && mv -- "$GAMEDIR/save-backup" "$GAMEDIR/save-backup-old" || return 1
+  fi
+  mv -- "$new" "$GAMEDIR/save-backup" || return 1
+  echo "saves copied to save-backup"
+}
+if [ -d "$GAMEDIR/setup" ] && [ ! -f "$GAMEDIR/setup/.saves-copied" ]; then
+  if ! silksong_backup_saves; then
+    rm -rf -- "$GAMEDIR/save-backup.new"
+    pm_message "Silksong could not back up your saves. Check free space and try again."
+    sleep 8
+    pm_finish
+    exit 1
+  fi
+  touch "$GAMEDIR/setup/.saves-copied"   # once per release: a retried update must not replace the older copy
+fi
 if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/Assembly-CSharp.dll" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/SilksongQuickMap.dll" ]; then
