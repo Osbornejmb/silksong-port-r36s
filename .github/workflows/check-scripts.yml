@@ -1,0 +1,19 @@
+name: Check scripts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # A typo in one of these scripts would stop the game from starting.
+      - name: Look for syntax errors
+        run: |
+          for script in port/*.sh port/silksong/*.sh; do
+            echo "$script"
+            bash -n "$script"
+          done
+          sh -n port/silksong/zram.sh
+      - name: Look for common shell mistakes
+        run: shellcheck --shell=bash --severity=error port/*.sh port/silksong/*.sh
