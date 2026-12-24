@@ -91,6 +91,7 @@ trap 'pmhwdec_restore; pm_message_end' EXIT   # funcs.txt set pm_message_end as 
 if [ ! -f "$GAMEDIR/.setup_done" ]; then
   if [ -r "$GAMEDIR/setup/setup-ui.sh" ]; then
     source "$GAMEDIR/setup/setup-ui.sh"
+    silksong_setup_battery
     silksong_setup_run && setup_ready=1
   else
     pm_message "Silksong setup files are missing. Extract the port ZIP again."

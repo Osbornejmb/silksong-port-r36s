@@ -1,4 +1,20 @@
 # Sourced by the Silksong launcher. The renderer is PortMaster's generic message API.
+# Setup takes over an hour. Warn when the battery is below 50% and not charging, then carry on.
+# Handhelds that do not report a battery are skipped.
+silksong_setup_battery() {
+    local supply level
+    for supply in "${1:-/sys/class/power_supply}"/*; do
+        [ "$(cat "$supply/type" 2>/dev/null)" = Battery ] || continue
+        [ "$(cat "$supply/status" 2>/dev/null)" = Discharging ] || continue
+        level=$(cat "$supply/capacity" 2>/dev/null)
+        case "$level" in ''|*[!0-9]*) continue ;; esac
+        [ "$level" -lt 50 ] || continue
+        silksong_setup_screen "Battery at $level%" 'Setup can take over an hour. Please plug in the charger. Starting in 15 seconds.'
+        sleep 15
+        return
+    done
+}
+
 silksong_setup_screen() {
     local phase=$1 message=$2
     pm_message "$(printf 'SILKSONG  /  OFFLINE SETUP\n\n%s\n%s\n\nKeep the handheld powered on.' "$phase" "$message")" || true
