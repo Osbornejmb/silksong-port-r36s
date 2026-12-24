@@ -11,7 +11,7 @@ silksong_setup_run() {
         return 1
     fi
     export GAMEDIR DEVICE_ARCH controlfolder
-    silksong_setup_screen '01 / Preparing game files' 'Checking the GOG build and available space.'
+    silksong_setup_screen '01 / Preparing game files' 'Checking your copy of the game and the free space.'
     # The loop reads from <( ) and not from a pipe: a pipe would run it in a subshell, and the
     # launcher could then never close the last message (its portmsg PID would be lost).
     status=1
@@ -22,7 +22,7 @@ silksong_setup_run() {
             '== '*"Unity's Android player"*)
                 silksong_setup_screen '02 / Preparing the runtime' 'Reading the bundled Unity donors.' ;;
             '== '*"converting the game"*)
-                silksong_setup_screen '03 / Converting for R36S' 'Preparing textures, shaders and sound. This is usually the longest stage.' ;;
+                silksong_setup_screen '03 / Converting the game' 'Preparing textures, shaders and sound. This is usually the longest stage.' ;;
             '== '*"packing the game for the player"*)
                 silksong_setup_screen '04 / Building the installation' 'Packaging the converted files.' ;;
             '== '*"installing"*)

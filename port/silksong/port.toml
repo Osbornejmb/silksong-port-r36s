@@ -8,14 +8,14 @@ exp = true
 availability = "paid"
 genres = ["action", "adventure", "platformer"]
 desc = "Experimental native ARM Linux port of Hollow Knight: Silksong."
-inst = "Supply your own GOG Linux game files."
-setup_time = "Unmeasured"
+inst = "Supply your own GOG or Steam Linux game files."
+setup_time = "about 80 minutes on a Miyoo Flip"
 
 [game]
 data = "Hollow Knight Silksong_Data"
 build = "linux"
 unity_versions = ["6000.0.50f1-uum-100966-branch1"]
-what = "Hollow Knight: Silksong for Linux, GOG build 1.0.29315"
+what = "Hollow Knight: Silksong for Linux, GOG build 1.0.29315 or Steam build 22479045"
 size_mb = 7765
 setup_space_mb = 24000
 developer = "Team Cherry"
