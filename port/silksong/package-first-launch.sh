@@ -23,19 +23,24 @@ trap 'rm -rf -- "$stage"' EXIT
 asmpatch_source="$stage/asmpatch-source"
 mkdir -- "$asmpatch_source"
 cp -R -- "$upstream/tools/asmpatch/src" "$upstream/tools/asmpatch/asmpatch.csproj" "$asmpatch_source/"
+# sed -i takes different arguments on Linux and macOS, so write a new file and swap it in.
+edit_patch_list() {
+    sed "$1" "$asmpatch_source/src/Patch.cs" > "$stage/Patch.cs.new"
+    mv -f -- "$stage/Patch.cs.new" "$asmpatch_source/src/Patch.cs"
+}
 install -m 644 "$source_dir/SilksongShops.cs" "$asmpatch_source/src/Patches/SilksongShops.cs"
 if ! grep -q 'new SilksongShops()' "$asmpatch_source/src/Patch.cs"; then
-    sed -i '/new HollowKnightAspect(), new HollowKnightRenderSize(), new HollowKnightText(),/s/$/ new SilksongShops(),/' "$asmpatch_source/src/Patch.cs"
+    edit_patch_list '/new HollowKnightAspect(), new HollowKnightRenderSize(), new HollowKnightText(),/s/$/ new SilksongShops(),/'
 fi
 grep -q 'new SilksongShops()' "$asmpatch_source/src/Patch.cs"
 install -m 644 "$source_dir/SilksongNativeUi.cs" "$asmpatch_source/src/Patches/SilksongNativeUi.cs"
 if ! grep -q 'new SilksongNativeUi()' "$asmpatch_source/src/Patch.cs"; then
-    sed -i '/new SilksongShops(),/s/$/ new SilksongNativeUi(),/' "$asmpatch_source/src/Patch.cs"
+    edit_patch_list '/new SilksongShops(),/s/$/ new SilksongNativeUi(),/'
 fi
 grep -q 'new SilksongNativeUi()' "$asmpatch_source/src/Patch.cs"
 install -m 644 "$source_dir/QuickMapPatch.cs" "$asmpatch_source/src/Patches/SilksongQuickMapPatch.cs"
 if ! grep -q 'new SilksongQuickMapPatch()' "$asmpatch_source/src/Patch.cs"; then
-    sed -i '/new SilksongNativeUi(),/s/$/ new SilksongQuickMapPatch(),/' "$asmpatch_source/src/Patch.cs"
+    edit_patch_list '/new SilksongNativeUi(),/s/$/ new SilksongQuickMapPatch(),/'
 fi
 grep -q 'new SilksongQuickMapPatch()' "$asmpatch_source/src/Patch.cs"
 bash "$source_dir/build-quick-map.sh" "${SILKSONG_UNITY_MANAGED:?Set the local Unity managed reference directory}" "$stage/map-helper"
