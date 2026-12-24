@@ -112,7 +112,7 @@ if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
   fi
   pm_message "Preparing the Silksong quick-map update."
   if ! source "$GAMEDIR/setup/upgrade.sh" || ! silksong_upgrade_alpha4; then
-    reason=$(cat "$GAMEDIR/.update-error" 2>/dev/null)
+    reason=$(cat /tmp/silksong-update-error 2>/dev/null)
     sleep 2   # a message replaced while it is still starting can hang PortMaster
     pm_message "Silksong could not update. ${reason:-Check log.txt.}"
     sleep 8

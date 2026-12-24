@@ -1,12 +1,12 @@
 # Sourced by the launcher after setup, including on existing installs.
-# On failure the reason goes to log.txt and to .update-error, which the launcher shows on screen.
+# On failure the reason goes to log.txt and to /tmp, which still works when the card is full. The launcher shows it.
 silksong_upgrade_alpha4() (
     stop() {
         echo "Update failed: $1"
-        echo "$1" > "$GAMEDIR/.update-error"
+        echo "$1" > /tmp/silksong-update-error
         exit 1
     }
-    rm -f -- "$GAMEDIR/.update-error"
+    rm -f -- /tmp/silksong-update-error
     managed="$GAMEDIR/data/external/il2cpp"
     [ ! -s "$GAMEDIR/managed-alpha3/Assembly-CSharp.dll" ] || managed="$GAMEDIR/managed-alpha3"
     marker="$GAMEDIR/.silksong-alpha4"
