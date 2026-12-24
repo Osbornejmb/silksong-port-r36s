@@ -1,11 +1,26 @@
 # Sourced by the Silksong launcher. The renderer is PortMaster's generic message API.
 silksong_setup_screen() {
     local phase=$1 message=$2
+    # A message that is replaced while it is still starting can hang PortMaster, so leave 2 s between them.
+    while [ $((SECONDS - ${last_screen:--2})) -lt 2 ]; do sleep 0.2; done
+    last_screen=$SECONDS
     pm_message "$(printf 'SILKSONG  /  OFFLINE SETUP\n\n%s\n%s\n\nKeep the handheld powered on.' "$phase" "$message")" || true
 }
 
+# Show how far a long stage is, at most once a minute because every update redraws the screen.
+silksong_setup_progress() {
+    local phase=$1 what=$2 done=$3 total=$4
+    [ $((SECONDS - ${last_screen:-0})) -ge 60 ] || return 0
+    silksong_setup_screen "$phase" "$what: $done of $total"
+}
+
 silksong_setup_run() {
-    local script="$GAMEDIR/setup/patchscript" line status
+    local script="$GAMEDIR/setup/patchscript" line status last_screen
+    # The two lines the setup tools print while they work:
+    #   [  425.0s] textures: resources.assets: 2 -> 0 MB (4/2073)
+    #     1200/2221 (330 s)
+    local texture_line='\] textures: .*\(([0-9]+)/([0-9]+)\)$'
+    local packing_line='^ +([0-9]+)/([0-9]+) \([0-9]+ s\)$'
     if [ ! -f "$script" ]; then
         silksong_setup_screen 'Setup files missing' 'Extract a fresh copy of silksong.zip into Ports.'
         return 1
@@ -16,6 +31,11 @@ silksong_setup_run() {
     # launcher could then never close the last message (its portmsg PID would be lost).
     status=1
     while IFS= read -r line || [ -n "$line" ]; do
+        if [[ $line =~ $texture_line ]]; then
+            silksong_setup_progress '03 / Converting the game' 'Textures' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+        elif [[ $line =~ $packing_line ]]; then
+            silksong_setup_progress '04 / Building the installation' 'Packing files' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+        fi
         case "$line" in
             SETUP_STATUS:*)
                 status=${line#SETUP_STATUS:} ;;
