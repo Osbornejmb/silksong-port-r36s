@@ -14,6 +14,12 @@ An unofficial Silksong port for the R36S. Use your own GOG Linux copy (build `1.
 
 Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux installer, extracted GOG game files, or Steam Linux game files to `ports/silksong/gamedata/` and open **Hollow Knight - Silksong** from the handheld’s Ports menu. Keep your original installer elsewhere and allow about 24 GB for a fresh conversion.
 
+The first launch converts the game on the handheld. It took about 80 minutes on a Miyoo Flip, so plug in the charger. If it gets interrupted, open the game again and it continues where it stopped.
+
+Setup uses up the game files in `gamedata/` and deletes the GOG installer when it is done. To keep the installer, set `keep_installers=1` in `ports/silksong/setup.txt` before the first launch.
+
+**Select + Start** quits the game.
+
 ## Upgrade or recover
 
 ### Before you start
@@ -29,6 +35,27 @@ If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/sil
 3. Open **Hollow Knight - Silksong** from the Ports menu. Let the update finish, then check that your existing save loads.
 
 If alpha.4 or alpha.5 stopped at **Preparing the Silksong quick-map update**, follow the same steps. Alpha.6 can retry that step using the game files already on your card. If it gets stuck again, include the last few lines of `ports/silksong/log.txt` in your report.
+
+## Common problems
+
+| What happens | What to do |
+|---|---|
+| Setup asks for the game files | Check that the installer or the game folder is inside `ports/silksong/gamedata/`. |
+| Setup says the copy was built with another Unity version | The port only works with the two builds listed at the top. |
+| Setup says there is not enough space | Free up space on the card and open the game again. |
+| Setup files are missing | Extract the release ZIP into `ports/` again. Your saves and converted files stay. |
+
+If that does not help, open an issue with your handheld, its system version and these two files from `ports/silksong/`:
+
+- `patchlog.txt` for a problem during setup
+- `log.txt` for a problem in the game
+
+## Settings
+
+Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts the original file back.
+
+- `ASMPATCH_HK_TEXT=1.25` is the text size. A higher number makes text bigger.
+- `ASMPATCH_HK_BLUR=half` is the background blur. `off` removes it.
 
 ## Build
 
