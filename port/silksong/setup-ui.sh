@@ -34,7 +34,7 @@ silksong_setup_progress() {
 
 silksong_setup_run() {
     local script="$GAMEDIR/setup/patchscript" line status last_screen setup_phase
-    local setup_fd read_status pending= started=$SECONDS last_progress=-60
+    local setup_fd read_status pending= started=$SECONDS last_progress=-60 last_activity=$SECONDS
     # The two lines the setup tools print while they work:
     #   [  425.0s] textures: resources.assets: 2 -> 0 MB (4/2073)
     #     1200/2221 (330 s)
@@ -68,8 +68,10 @@ silksong_setup_run() {
             fi
         fi
         if [[ $line =~ $texture_line ]]; then
+            last_activity=$SECONDS
             silksong_setup_progress '03 / Converting the game' 'Textures' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
         elif [[ $line =~ $packing_line ]]; then
+            last_activity=$SECONDS
             silksong_setup_progress '04 / Building the installation' 'Packing files' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
         fi
         case "$line" in
@@ -89,7 +91,7 @@ silksong_setup_run() {
                 silksong_setup_screen 'Setup paused' "${line#PATCH_FAIL_MSG:}" ;;
         esac
         # Prefer a real stage or counter update whenever one is available.
-        if [ $((SECONDS - ${last_screen:-0})) -ge 60 ]; then
+        if [ $((SECONDS - ${last_screen:-0})) -ge 60 ] && [ $((SECONDS - last_activity)) -ge 60 ]; then
             silksong_setup_screen "${setup_phase:-01 / Preparing game files}" "No new stage update. Setup elapsed: $((SECONDS - started)) s."
         fi
     done
