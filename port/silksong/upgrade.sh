@@ -15,7 +15,7 @@ silksong_upgrade_alpha4() (
     helper="$GAMEDIR/setup/SilksongQuickMap.dll"
     [ -s "$helper" ] || stop "The map file is missing from setup. Extract the port ZIP again."
     umask 077
-    work=$(mktemp -d "$GAMEDIR/.native-ui.XXXXXXXX") || stop "Could not write to the card. Is it full?"
+    work=$(mktemp -d "$GAMEDIR/.native-ui.${BASHPID:-$}.XXXXXXXX") || stop "Could not write to the card. Is it full?"
     trap 'rm -rf -- "$work"' EXIT
     atlas="$GAMEDIR/Game_Data/StreamingAssets/aa/StandaloneLinux64/atlases_assets_assets/sprites/_atlases/hornet_map.spriteatlas.bundle"
     map_marker="$GAMEDIR/.silksong-full-map-atlas"
