@@ -105,6 +105,18 @@ fi
 # ---- a setup folder beside existing saves means a new release was just extracted: copy the saves
 # before anything changes. save-backup/ is the newest copy, save-backup-old/ the one before it.
 silksong_backup_saves() (
+  # Fresh installs have no saves yet and need no rotation lock.
+  local folder has_saves=0
+  for folder in "$GAMEDIR/data/external"/*/; do
+    [ -d "$folder" ] || continue
+    [ "$(basename "$folder")" != il2cpp ] || continue
+    has_saves=1
+    break
+  done
+  if [ "$has_saves" = 0 ] && [ ! -d "$GAMEDIR/.save-rotation" ]; then
+    touch "$GAMEDIR/setup/.saves-copied" || return 1
+    return 0
+  fi
   # Serialize rotation across launches. The kernel releases the lock on exit.
   command -v flock >/dev/null 2>&1 || { echo "Save backup needs the flock command."; return 1; }
   exec 9> "$GAMEDIR/.save-backup.lock" || return 1
@@ -163,14 +175,12 @@ silksong_backup_saves() (
   echo "saves copied to save-backup"
 )
 if [ -d "$GAMEDIR/setup" ] && { [ ! -f "$GAMEDIR/setup/.saves-copied" ] || [ -d "$GAMEDIR/.save-rotation" ]; }; then
-  if ! command -v flock >/dev/null 2>&1; then
-    pm_message "Save backup requires the flock command on this firmware. Check your system tools before updating."
-    sleep 8
-    pm_finish
-    exit 1
-  fi
   if ! silksong_backup_saves; then
-    pm_message "Silksong could not back up your saves. Close other launches and check log.txt and free space."
+    if ! command -v flock >/dev/null 2>&1; then
+      pm_message "Updating existing saves requires the flock command on this firmware. Your saves are unchanged."
+    else
+      pm_message "Silksong could not back up your saves. Close other launches and check log.txt and free space."
+    fi
     sleep 8
     pm_finish
     exit 1
