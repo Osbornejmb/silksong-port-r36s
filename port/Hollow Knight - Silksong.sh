@@ -192,9 +192,17 @@ export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
 for d in setup donor gamedata/.setup; do
   [ -d "$GAMEDIR/$d" ] && rm -rf "${GAMEDIR:?}/$d" && echo "removed $d: the setup's, not needed to play"
 done
-# an update cut off by a power loss leaves its work folder (.native-ui.XXXXXXXX) behind
+# Only remove work folders whose owning update process has exited.
+# Older folders have no PID, so leave them untouched.
 for d in "$GAMEDIR"/.native-ui.*; do
-  [ -d "$d" ] && rm -rf -- "$d" && echo "removed ${d##*/}: left by an unfinished update"
+  [ -d "$d" ] || continue
+  name=${d##*/}
+  if [[ $name =~ ^\.native-ui\.([0-9]+)\.[[:alnum:]]+$ ]]; then
+    owner=${BASH_REMATCH[1]}
+    if ! kill -0 "$owner" 2>/dev/null; then
+      rm -rf -- "$d" && echo "removed $name: left by an unfinished update"
+    fi
+  fi
 done
 
 # the built-in pad reaches the game as an Android gamepad (ua_host: SDL GameController ->
