@@ -186,6 +186,18 @@ with ZipFile(archive) as source, ZipFile(updated, "w") as out:
             )
             if count != 1:
                 raise RuntimeError("Could not update the packaged setup instructions")
+            data += b"""
+## Save backups and setup
+
+Back up ports/silksong/data/ before updating. Existing saves are copied to
+save-backup/ and the previous copy is kept in save-backup-old/. Updating
+existing saves or recovering an interrupted rotation requires flock. Fresh
+installs and empty save folders do not require it.
+
+The setup screen shows stages, elapsed time and available conversion counts.
+For setup problems, include patchlog.txt from ports/silksong/. For game
+problems, include log.txt from the same folder.
+"""
         out.writestr(entry, data)
 updated.replace(archive)
 PY
