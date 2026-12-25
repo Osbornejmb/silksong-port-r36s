@@ -20,18 +20,21 @@ silksong_setup_screen() {
     # A message that is replaced while it is still starting can hang PortMaster, so leave 2 s between them.
     while [ $((SECONDS - ${last_screen:--2})) -lt 2 ]; do sleep 0.2; done
     last_screen=$SECONDS
+    setup_phase=$phase
     pm_message "$(printf 'SILKSONG  /  OFFLINE SETUP\n\n%s\n%s\n\nKeep the handheld powered on.' "$phase" "$message")" || true
 }
 
 # Show how far a long stage is, at most once a minute because every update redraws the screen.
 silksong_setup_progress() {
     local phase=$1 what=$2 done=$3 total=$4
-    [ $((SECONDS - ${last_screen:-0})) -ge 60 ] || return 0
+    [ $((SECONDS - ${last_progress:--60})) -ge 60 ] || return 0
     silksong_setup_screen "$phase" "$what: $done of $total"
+    last_progress=$SECONDS
 }
 
 silksong_setup_run() {
-    local script="$GAMEDIR/setup/patchscript" line status last_screen
+    local script="$GAMEDIR/setup/patchscript" line status last_screen setup_phase
+    local setup_fd read_status pending= started=$SECONDS last_progress=-60
     # The two lines the setup tools print while they work:
     #   [  425.0s] textures: resources.assets: 2 -> 0 MB (4/2073)
     #     1200/2221 (330 s)
@@ -46,7 +49,24 @@ silksong_setup_run() {
     # The loop reads from <( ) and not from a pipe: a pipe would run it in a subshell, and the
     # launcher could then never close the last message (its portmsg PID would be lost).
     status=1
-    while IFS= read -r line || [ -n "$line" ]; do
+    # Read with a timeout so a quiet subprocess can still update the screen.
+    exec {setup_fd}< <(bash "$script"; printf '\nSETUP_STATUS:%s\n' "$?")
+    while :; do
+        line=
+        if IFS= read -r -t 1 -u "$setup_fd" line; then
+            line=$pending$line
+            pending=
+        else
+            read_status=$?
+            pending=$pending$line
+            if [ "$read_status" -le 128 ]; then
+                [ -n "$pending" ] || break
+                line=$pending
+                pending=
+            else
+                line=
+            fi
+        fi
         if [[ $line =~ $texture_line ]]; then
             silksong_setup_progress '03 / Converting the game' 'Textures' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
         elif [[ $line =~ $packing_line ]]; then
@@ -55,6 +75,8 @@ silksong_setup_run() {
         case "$line" in
             SETUP_STATUS:*)
                 status=${line#SETUP_STATUS:} ;;
+            '== '*"unpacking "*)
+                silksong_setup_screen '01 / Unpacking game files' 'Extracting your game files. This can take several minutes.' ;;
             '== '*"Unity's Android player"*)
                 silksong_setup_screen '02 / Preparing the runtime' 'Reading the bundled Unity donors.' ;;
             '== '*"converting the game"*)
@@ -66,7 +88,12 @@ silksong_setup_run() {
             PATCH_FAIL_MSG:*)
                 silksong_setup_screen 'Setup paused' "${line#PATCH_FAIL_MSG:}" ;;
         esac
-    done < <(bash "$script"; printf '\nSETUP_STATUS:%s\n' "$?")
+        # Prefer a real stage or counter update whenever one is available.
+        if [ $((SECONDS - ${last_screen:-0})) -ge 60 ]; then
+            silksong_setup_screen "${setup_phase:-01 / Preparing game files}" "No new stage update. Setup elapsed: $((SECONDS - started)) s."
+        fi
+    done
+    exec {setup_fd}<&-
     if [ "$status" -eq 0 ] && [ -f "$GAMEDIR/.setup_done" ]; then
         pm_message_end
         return 0
