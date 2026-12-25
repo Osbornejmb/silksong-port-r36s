@@ -26,6 +26,8 @@ Setup uses up the game files in `gamedata/` and deletes the GOG installer when i
 
 Copy `ports/silksong/data/` from your card to a safe place. This folder holds your saves.
 
+The port also copies your saves to `ports/silksong/save-backup/` the first time you open it after an update, and keeps the copy before that in `save-backup-old/`. To go back to a copy, put its `default` folder into `ports/silksong/data/external/`.
+
 If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.3/silksong.zip) and unzip it into the card’s `ports/` folder. Choose **Replace** if asked and keep the existing `silksong` folder. Open the game from the Ports menu. Once it reaches the title screen, quit and follow the alpha.6 steps below as an alpha.3 user.
 
 ### Install alpha.6
