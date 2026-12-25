@@ -105,9 +105,17 @@ fi
 if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/Assembly-CSharp.dll" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/SilksongQuickMap.dll" ]; then
+  if [ ! -r "$GAMEDIR/setup/upgrade.sh" ]; then
+    pm_message "Silksong update files are missing. Extract the port ZIP again."
+    sleep 8
+    pm_finish
+    exit 1
+  fi
   pm_message "Preparing the Silksong quick-map update."
   if ! source "$GAMEDIR/setup/upgrade.sh" || ! silksong_upgrade_alpha4; then
-    pm_message "Silksong could not update the installed game code. Check log.txt."
+    reason=$(cat /tmp/silksong-update-error 2>/dev/null)
+    sleep 2   # a message replaced while it is still starting can hang PortMaster
+    pm_message "Silksong could not update. ${reason:-Check log.txt.}"
     sleep 8
     pm_finish
     exit 1
