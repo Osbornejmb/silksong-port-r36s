@@ -63,6 +63,48 @@ install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
 patchscript="$stage/port/silksong/setup/patchscript"
 # Rebuild the full-size map separately and leave setup tools for the launcher's final patch.
 awk '
+    /^free_mb\(\) \{/ {
+        print "free_mb() { local out; out=$(df -Pm \"$GD\" 2>/dev/null) || { echo unknown; return 1; }; printf \"%s\\n\" \"$out\" | awk \"NR==2 {print \\$4}\"; }"
+        freecheck++
+        next
+    }
+    /^room\(\) \{/ {
+        print "room() { local f; f=$(free_mb) || return 1; case \"$f\" in \"\"|*[!0-9]*) return 1;; esac; [ \"$f\" -gt \"$1\" ]; }"
+        roomcheck++
+        next
+    }
+    /^      room "\$need" \|\| fail "Unpacking / {
+        unpackcheck=$0
+        next
+    }
+    /^      rm -rf "\$W\/unpacked"; mkdir -p "\$W\/unpacked"$/ {
+        print "      rm -rf -- \"$W/unpacked\" || fail \"Could not clear incomplete unpacking. Check the card.\""
+        print unpackcheck
+        print "      mkdir -p \"$W/unpacked\" || nowrite \"the unpacking folder\""
+        unpackretry++
+        next
+    }
+    # The per-entry move below replaces StreamingAssets only while its source
+    # still exists. Deleting it here breaks retries after that move completed.
+    $0 == "  rm -rf \"$GAMEDIR/Game_Data/StreamingAssets\"" {
+        stream++
+        next
+    }
+    # Read the entire short header so head cannot hit a closed grep pipe.
+    /head -c 65536/ && /grep -aqE/ {
+        sub(/grep -aqE/, "grep -acE")
+        sub(/\|\| continue/, ">/dev/null || continue")
+        headers++
+    }
+    # The configured budget includes the game data already unpacked on the card.
+    # Subtract it at conversion time, as the upstream default estimate does.
+    $0 == "  [ \"$SETUP_SPACE_MB\" -gt 0 ] && need=$SETUP_SPACE_MB" {
+        print "  if [ \"$SETUP_SPACE_MB\" -gt 0 ]; then"
+        print "    need=$((SETUP_SPACE_MB - have)); [ \"$need\" -lt 500 ] && need=500"
+        print "  fi"
+        budget++
+        next
+    }
     /^  pm_convert "\$D" --config/ {
         print "  source \"$S/upgrade-map.sh\" || fail \"Map setup is missing.\""
         print "  if [ ! -s \"$W/map-atlas.bundle\" ]; then"
@@ -72,6 +114,17 @@ awk '
         print "  map_target=\"$D/StreamingAssets/aa/StandaloneLinux64/atlases_assets_assets/sprites/_atlases/hornet_map.spriteatlas.bundle\""
         print "  cp -- \"$W/map-atlas.bundle\" \"$map_target.next\" && mv -f -- \"$map_target.next\" \"$map_target\" || fail \"Could not install the map atlas.\""
         converted++
+        next
+    }
+    # Preserve the original archives and unrelated files beside the game.
+    index($0, "# the copy of the game the setup used up") == 1 { next }
+    index($0, "top=${D#") == 1 { source_cleanup++; next }
+    index($0, "/$top") && index($0, "rm -rf") { parent_cleanup++; next }
+    index($0, "# archives and installers the setup unpacked") == 1 {
+        archive_cleanup++; skipping_archives=1; next
+    }
+    skipping_archives {
+        if ($0 == "done") skipping_archives=0
         next
     }
     /^touch "\$GAMEDIR\/\$READY"/ {
@@ -84,7 +137,7 @@ awk '
         next
     }
     { print }
-    END { if (seen != 1 || converted != 1 || cleanup != 1) exit 1 }
+    END { if (source_cleanup != 1 || parent_cleanup != 1 || archive_cleanup != 1 || skipping_archives || seen != 1 || converted != 1 || cleanup != 1 || budget != 1 || stream != 1 || headers != 2 || freecheck != 1 || roomcheck != 1 || unpackretry != 1 || unpackcheck == "") exit 1 }
 ' "$patchscript" > "$patchscript.new"
 mv -- "$patchscript.new" "$patchscript"
 bash -n "$launcher"
@@ -107,6 +160,15 @@ with ZipFile(archive) as source, ZipFile(updated, "w") as out:
     assert sum(entry.filename == "silksong/ua_host" for entry in entries) == 1
     for entry in entries:
         data = runtime.read_bytes() if entry.filename == "silksong/ua_host" else source.read(entry)
+        if entry.filename == "silksong/README.md":
+            import re
+            data, count = re.subn(
+                rb"(?m)^3[.] When it is done[^\r\n]*(?:\r?\n(?!\r?$)[^\r\n]*)*",
+                b"3. When setup finishes, extracted game files may have been used up. Original archives and unrelated files are kept. Remove the installer manually if you need space.",
+                data,
+            )
+            if count != 1:
+                raise RuntimeError("Could not update the packaged setup instructions")
         out.writestr(entry, data)
 updated.replace(archive)
 PY
