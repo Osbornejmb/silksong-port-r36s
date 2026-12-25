@@ -1,4 +1,4 @@
-# Rebuild just the map atlas from the user's original GOG copy.
+# Rebuild just the map atlas from the user's original GOG or Steam copy.
 silksong_prepare_map_atlas() (
     work=$1
     scratch=$(mktemp -d "$work/.map-rebuild.XXXXXXXX") || exit 1
@@ -18,7 +18,7 @@ silksong_prepare_map_atlas() (
         done
     fi
     if [ ! -s "$data/$relative" ] || [ ! -s "$data/globalgamemanagers" ]; then
-        echo 'To rebuild the full-size map, put your original GOG Linux installer or extracted game data in gamedata.'
+        echo 'To rebuild the full-size map, put your GOG Linux installer, or your GOG or Steam Linux game files, in gamedata.'
         exit 1
     fi
     input="$scratch/map-input"
