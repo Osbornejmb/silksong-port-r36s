@@ -53,6 +53,23 @@ test -s "$asmpatch_bin"
 test -s "${SILKSONG_LETTERBOX_HOST:-}"
 
 bash "$pmu" port new silksong --config "$source_dir/port.toml" --out "$stage/port"
+# The upstream template offers keep_installers, but this port always keeps originals.
+python3 - "$stage/port/silksong/setup.txt" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+text, count = re.subn(
+    r"(?m)^# keep_installers:[^\n]*\n#   by default the setup deletes them[^\n]*\nkeep_installers=[01]\n",
+    "# Original archives and installers are kept after setup.\n",
+    text,
+)
+if count != 1:
+    raise RuntimeError("Unexpected keep_installers template in setup.txt")
+path.write_text(text, encoding="utf-8")
+PY
 launcher="$stage/port/Hollow Knight - Silksong.sh"
 install -m 755 "$source_dir/../Hollow Knight - Silksong.sh" "$launcher"
 install -m 644 "$source_dir/setup-ui.sh" "$stage/port/silksong/setup/setup-ui.sh"

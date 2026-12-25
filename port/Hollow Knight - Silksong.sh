@@ -163,8 +163,14 @@ silksong_backup_saves() (
   echo "saves copied to save-backup"
 )
 if [ -d "$GAMEDIR/setup" ] && { [ ! -f "$GAMEDIR/setup/.saves-copied" ] || [ -d "$GAMEDIR/.save-rotation" ]; }; then
+  if ! command -v flock >/dev/null 2>&1; then
+    pm_message "Save backup requires the flock command on this firmware. Check your system tools before updating."
+    sleep 8
+    pm_finish
+    exit 1
+  fi
   if ! silksong_backup_saves; then
-    pm_message "Silksong could not back up your saves. Check free space and try again."
+    pm_message "Silksong could not back up your saves. Close other launches and check log.txt and free space."
     sleep 8
     pm_finish
     exit 1
