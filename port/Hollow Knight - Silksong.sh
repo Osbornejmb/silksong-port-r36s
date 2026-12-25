@@ -104,54 +104,71 @@ if [ ! -f "$GAMEDIR/.setup_done" ]; then
 fi
 # ---- a setup folder beside existing saves means a new release was just extracted: copy the saves
 # before anything changes. save-backup/ is the newest copy, save-backup-old/ the one before it.
-silksong_backup_saves() {
+silksong_backup_saves() (
+  # Serialize rotation across launches. The kernel releases the lock on exit.
+  command -v flock >/dev/null 2>&1 || { echo "Save backup needs the flock command."; return 1; }
+  exec 9> "$GAMEDIR/.save-backup.lock" || return 1
+  flock -n 9 || { echo "Another launch is backing up saves."; return 1; }
+  if [ -f "$GAMEDIR/setup/.saves-copied" ] && [ ! -d "$GAMEDIR/.save-rotation" ]; then
+    return 0
+  fi
   local saves="$GAMEDIR/data/external" new="$GAMEDIR/save-backup.new" folder found=0
-  rm -rf -- "$new"
+  local current="$GAMEDIR/save-backup" previous="$GAMEDIR/save-backup-old"
+  local rotation="$GAMEDIR/.save-rotation" marker="$GAMEDIR/setup/.saves-copied"
+  # Finish or roll back a rotation interrupted between directory renames.
+  if [ -d "$rotation" ]; then
+    if [ -d "$current" ] && [ ! -e "$new" ]; then
+      touch "$marker" || return 1
+      sync
+      rm -rf -- "$rotation" || return 1
+      return 0
+    fi
+    if [ ! -d "$current" ] && [ -d "$previous" ]; then
+      mv -T -- "$previous" "$current" || return 1
+    fi
+    if [ -d "$rotation/previous" ]; then
+      [ -d "$current" ] && [ ! -e "$previous" ] || return 1
+      mv -T -- "$rotation/previous" "$previous" || return 1
+    fi
+    sync
+    rmdir -- "$rotation" || return 1
+  fi
+  rm -rf -- "$new" || return 1
   for folder in "$saves"/*/; do
     [ -d "$folder" ] || continue
-    [ "$(basename "$folder")" != il2cpp ] || continue   # game code, not saves
+    [ "$(basename "$folder")" != il2cpp ] || continue
     mkdir -p -- "$new" && cp -R -- "${folder%/}" "$new/" || return 1
     found=1
   done
-  [ "$found" = 1 ] || return 0
-  sync
-  local current="$GAMEDIR/save-backup" previous="$GAMEDIR/save-backup-old" rotation
-  if [ ! -d "$current" ]; then
-    mv -- "$new" "$current" || return 1
-  else
-    rotation=$(mktemp -d "$GAMEDIR/.save-rotation.XXXXXXXX") || return 1
-    if [ -d "$previous" ]; then
-      mv -- "$previous" "$rotation/previous" || { rmdir -- "$rotation"; return 1; }
-    fi
-    if ! mv -- "$current" "$previous"; then
-      if [ -d "$rotation/previous" ]; then
-        mv -- "$rotation/previous" "$previous" || return 1
-      fi
-      rmdir -- "$rotation"
-      return 1
-    fi
-    if ! mv -- "$new" "$current"; then
-      # Put both older copies back. The saves in data/external are untouched even if that fails.
-      mv -- "$previous" "$current" || return 1
-      if [ -d "$rotation/previous" ]; then
-        mv -- "$rotation/previous" "$previous" || return 1
-      fi
-      rmdir -- "$rotation"
-      return 1
-    fi
-    rm -rf -- "$rotation"
+  if [ "$found" = 0 ]; then
+    touch "$marker" || return 1
+    return 0
   fi
+  sync
+  mkdir -- "$rotation" || return 1
+  sync
+  if [ -d "$current" ] && [ -d "$previous" ]; then
+    mv -T -- "$previous" "$rotation/previous" || return 1
+    sync
+  fi
+  if [ -d "$current" ]; then
+    mv -T -- "$current" "$previous" || return 1
+    sync
+  fi
+  mv -T -- "$new" "$current" || return 1
+  sync
+  touch "$marker" || return 1
+  sync
+  rm -rf -- "$rotation" || return 1
   echo "saves copied to save-backup"
-}
-if [ -d "$GAMEDIR/setup" ] && [ ! -f "$GAMEDIR/setup/.saves-copied" ]; then
+)
+if [ -d "$GAMEDIR/setup" ] && { [ ! -f "$GAMEDIR/setup/.saves-copied" ] || [ -d "$GAMEDIR/.save-rotation" ]; }; then
   if ! silksong_backup_saves; then
-    rm -rf -- "$GAMEDIR/save-backup.new"
     pm_message "Silksong could not back up your saves. Check free space and try again."
     sleep 8
     pm_finish
     exit 1
   fi
-  touch "$GAMEDIR/setup/.saves-copied"   # once per release: a retried update must not replace the older copy
 fi
 if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/Assembly-CSharp.dll" ] ||
@@ -200,7 +217,10 @@ for d in "$GAMEDIR"/.native-ui.*; do
   if [[ $name =~ ^\.native-ui\.([0-9]+)\.[[:alnum:]]+$ ]]; then
     owner=${BASH_REMATCH[1]}
     if ! kill -0 "$owner" 2>/dev/null; then
-      rm -rf -- "$d" && echo "removed $name: left by an unfinished update"
+      if [ -d "$d/incomplete-managed" ] && [ ! -d "$GAMEDIR/managed-alpha4" ]; then
+      mv -T -- "$d/incomplete-managed" "$GAMEDIR/managed-alpha4" || continue
+    fi
+    rm -rf -- "$d" && echo "removed $name: left by an unfinished update"
     fi
   fi
 done

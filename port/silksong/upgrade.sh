@@ -16,7 +16,16 @@ silksong_upgrade_alpha4() (
     [ -s "$helper" ] || stop "The map file is missing from setup. Extract the port ZIP again."
     umask 077
     work=$(mktemp -d "$GAMEDIR/.native-ui.${BASHPID:-$$}.XXXXXXXX") || stop "Could not write to the card. Is it full?"
-    trap 'rm -rf -- "$work"' EXIT
+    cleanup_work() {
+        if [ -d "$work/incomplete-managed" ] && [ ! -d "$installed" ]; then
+            mv -T -- "$work/incomplete-managed" "$installed" || {
+                echo "Keeping $work for managed-code recovery."
+                return 1
+            }
+        fi
+        rm -rf -- "$work"
+    }
+    trap 'cleanup_work' EXIT
     atlas="$GAMEDIR/Game_Data/StreamingAssets/aa/StandaloneLinux64/atlases_assets_assets/sprites/_atlases/hornet_map.spriteatlas.bundle"
     map_marker="$GAMEDIR/.silksong-full-map-atlas"
     [ -s "$atlas" ] || stop "The converted map is missing. The game needs a fresh setup."
