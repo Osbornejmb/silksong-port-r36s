@@ -4,21 +4,57 @@ silksong_prepare_map_atlas() (
     scratch=$(mktemp -d "$work/.map-rebuild.XXXXXXXX") || exit 1
     trap 'rm -rf -- "$scratch"' EXIT
     relative='StreamingAssets/aa/StandaloneLinux64/atlases_assets_assets/sprites/_atlases/hornet_map.spriteatlas.bundle'
-    data=${2:-"$GAMEDIR/gamedata/Hollow Knight Silksong_Data"}
-    if [ ! -s "$data/$relative" ] || [ ! -s "$data/globalgamemanagers" ]; then
-        source_prefix='data/noarch/game/Hollow Knight Silksong_Data'
+    data=${2:-}
+    if [ -z "$data" ]; then
+        # The copy may be inside the game's installation folder.
+        while IFS= read -r candidate; do
+            if [ -s "$candidate/$relative" ] && [ -s "$candidate/globalgamemanagers" ]; then
+                data=$candidate
+                break
+            fi
+        done < <(find "$GAMEDIR/gamedata" -maxdepth 6 -name .setup -prune -o -type d -name 'Hollow Knight Silksong_Data' -print 2>/dev/null)
+    fi
+    if [ -z "$data" ]; then
         sevenzip="$controlfolder/7zzs.$DEVICE_ARCH"
-        for installer in "$GAMEDIR"/gamedata/*.sh; do
-            [ -f "$installer" ] && [ -x "$sevenzip" ] || continue
-            head -c 65536 "$installer" | grep -aqE 'Makeself|MojoSetup' || continue
-            "$sevenzip" x -tzip -y "-o$scratch/extracted" "$installer" \
-                "$source_prefix/globalgamemanagers" "$source_prefix/$relative" || exit 1
-            data="$scratch/extracted/$source_prefix"
-            break
+        for archive in "$GAMEDIR"/gamedata/*; do
+            [ -f "$archive" ] && [ -x "$sevenzip" ] || continue
+            type_args=()
+            case "${archive,,}" in
+                *.zip|*.7z) ;;
+                *.sh)
+                    head -c 65536 "$archive" | grep -acE 'Makeself|MojoSetup' >/dev/null || continue
+                    type_args=(-tzip) ;;
+                *) continue ;;
+            esac
+            "$sevenzip" l -slt "${type_args[@]}" "$archive" > "$scratch/listing" 2>/dev/null || continue
+            # Select a matching pair from the same game folder. Extract only those
+            # two files, since a full game archive may not fit beside the install.
+            awk -v relative="$relative" '
+                /^Path = / {
+                    path=substr($0, 8); sub(/\r$/, "", path); seen[path]=1
+                    suffix="Hollow Knight Silksong_Data/" relative
+                    start=length(path)-length(suffix)+1
+                    if (start > 0 && substr(path,start)==suffix && (start==1 || substr(path,start-1,1)=="/")) {
+                        atlas[++n]=path; base[n]=substr(path,1,length(path)-length(relative)-1)
+                    }
+                }
+                END { for (i=1;i<=n;i++) if (seen[base[i] "/globalgamemanagers"]) {
+                    print base[i] "/globalgamemanagers"; print atlas[i]; exit
+                } }
+            ' "$scratch/listing" > "$scratch/selected"
+            [ -s "$scratch/selected" ] || continue
+            IFS= read -r manager < "$scratch/selected" || continue
+            "$sevenzip" x -y -spd -scsUTF-8 "${type_args[@]}" "-o$scratch/extracted" "$archive" "@$scratch/selected" >/dev/null || exit 1
+            candidate="$scratch/extracted/${manager%/globalgamemanagers}"
+            if [ -s "$candidate/$relative" ] && [ -s "$candidate/globalgamemanagers" ]; then
+                data=$candidate
+                break
+            fi
+            exit 1
         done
     fi
-    if [ ! -s "$data/$relative" ] || [ ! -s "$data/globalgamemanagers" ]; then
-        echo 'To rebuild the full-size map, put your GOG Linux installer, or your GOG or Steam Linux game files, in gamedata.'
+    if [ -z "$data" ] || [ ! -s "$data/$relative" ] || [ ! -s "$data/globalgamemanagers" ]; then
+        echo 'To rebuild the full-size map, put your GOG Linux installer, ZIP/7z archive, or extracted GOG or Steam Linux game files in gamedata.'
         exit 1
     fi
     input="$scratch/map-input"
