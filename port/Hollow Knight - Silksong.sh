@@ -115,10 +115,32 @@ silksong_backup_saves() {
   done
   [ "$found" = 1 ] || return 0
   sync
-  if [ -d "$GAMEDIR/save-backup" ]; then
-    rm -rf -- "$GAMEDIR/save-backup-old" && mv -- "$GAMEDIR/save-backup" "$GAMEDIR/save-backup-old" || return 1
+  local current="$GAMEDIR/save-backup" previous="$GAMEDIR/save-backup-old" rotation
+  if [ ! -d "$current" ]; then
+    mv -- "$new" "$current" || return 1
+  else
+    rotation=$(mktemp -d "$GAMEDIR/.save-rotation.XXXXXXXX") || return 1
+    if [ -d "$previous" ]; then
+      mv -- "$previous" "$rotation/previous" || { rmdir -- "$rotation"; return 1; }
+    fi
+    if ! mv -- "$current" "$previous"; then
+      if [ -d "$rotation/previous" ]; then
+        mv -- "$rotation/previous" "$previous" || return 1
+      fi
+      rmdir -- "$rotation"
+      return 1
+    fi
+    if ! mv -- "$new" "$current"; then
+      # Keep the staged backup if either restoration fails.
+      mv -- "$previous" "$current" || return 1
+      if [ -d "$rotation/previous" ]; then
+        mv -- "$rotation/previous" "$previous" || return 1
+      fi
+      rmdir -- "$rotation"
+      return 1
+    fi
+    rm -rf -- "$rotation"
   fi
-  mv -- "$new" "$GAMEDIR/save-backup" || return 1
   echo "saves copied to save-backup"
 }
 if [ -d "$GAMEDIR/setup" ] && [ ! -f "$GAMEDIR/setup/.saves-copied" ]; then
