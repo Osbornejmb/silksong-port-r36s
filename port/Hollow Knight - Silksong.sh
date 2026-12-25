@@ -105,13 +105,16 @@ fi
 # ---- a setup folder beside existing saves means a new release was just extracted: copy the saves
 # before anything changes. save-backup/ is the newest copy, save-backup-old/ the one before it.
 silksong_backup_saves() (
-  # Fresh installs have no saves yet and need no rotation lock.
-  local folder has_saves=0
+  # Empty save folders can exist before the game has created any saves.
+  local folder file has_saves=0
   for folder in "$GAMEDIR/data/external"/*/; do
     [ -d "$folder" ] || continue
     [ "$(basename "$folder")" != il2cpp ] || continue
-    has_saves=1
-    break
+    file=$(find "$folder" -type f -print -quit) || return 1
+    if [ -n "$file" ]; then
+      has_saves=1
+      break
+    fi
   done
   if [ "$has_saves" = 0 ] && [ ! -d "$GAMEDIR/.save-rotation" ]; then
     touch "$GAMEDIR/setup/.saves-copied" || return 1
