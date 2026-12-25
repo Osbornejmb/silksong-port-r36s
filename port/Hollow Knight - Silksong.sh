@@ -131,7 +131,7 @@ silksong_backup_saves() {
       return 1
     fi
     if ! mv -- "$new" "$current"; then
-      # Keep the staged backup if either restoration fails.
+      # Put both older copies back. The saves in data/external are untouched even if that fails.
       mv -- "$previous" "$current" || return 1
       if [ -d "$rotation/previous" ]; then
         mv -- "$rotation/previous" "$previous" || return 1
