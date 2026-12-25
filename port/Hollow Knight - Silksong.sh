@@ -111,6 +111,7 @@ if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
     pm_finish
     exit 1
   fi
+  rm -f -- /tmp/silksong-update-error
   pm_message "Preparing the Silksong quick-map update."
   if ! source "$GAMEDIR/setup/upgrade.sh" || ! silksong_upgrade_alpha4; then
     reason=$(cat /tmp/silksong-update-error 2>/dev/null)
