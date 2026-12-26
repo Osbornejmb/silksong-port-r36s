@@ -222,6 +222,13 @@ if [ -s "$map_helper" ] && ! cmp -s "$map_helper" "$installed_helper"; then
   fi
 fi
 export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
+# A new release: make the faster copy of the game code from it. The game also runs without one.
+if [ -s "$GAMEDIR/setup/SilksongSpeed.dll" ] && [ -r "$GAMEDIR/setup/speed-code.sh" ]; then
+  pm_message "Preparing the faster game code."
+  source "$GAMEDIR/setup/speed-code.sh"
+  silksong_speed_code || echo "The game runs without the faster code."
+  pm_message_end
+fi
 
 # ---- the game is set up: what a setup cut off right after it marked the game set up left behind,
 # and the setup files a release unzipped over the set-up game brings again, are not needed to play
@@ -252,6 +259,10 @@ export UA_FPS=${UA_FPS:-10}                     # a line of frame statistics eve
 # the game's options (port.env), and the setup's answers that apply when the game runs
 [ -f "$GAMEDIR/port.env" ] && source "$GAMEDIR/port.env"
 [ -f "$GAMEDIR/answers.env" ] && source "$GAMEDIR/answers.env"
+# the faster copy of the game code (SILKSONG_SPEED=0 in port.env: the normal one)
+if [ "${SILKSONG_SPEED:-1}" != 0 ] && [ -s "$GAMEDIR/managed-speed/SilksongSpeed.dll" ]; then
+  export UA_MONO64_MANAGED="$GAMEDIR/managed-speed"
+fi
 # ua_host's layers that leave the picture and the play as they are (docs/runtime.md; port.env or the
 # environment wins, an empty value turns one off): the methods a run compiled, compiled at the next launch
 # over the title and the first load; dynamic geometry in ranges of one buffer; Unity's GLES buffer pool in
