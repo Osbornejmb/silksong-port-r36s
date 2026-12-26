@@ -61,6 +61,8 @@ If that does not help, open an issue with your handheld, its system version and 
 
 Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts the original file back.
 
+- `UA_PACE=2` shows every picture for two refreshes of the screen, which is an even 30 pictures a second. It also fixes a memory leak. `0` turns both off.
+- `UA_AUDIO_RATE=24000` mixes the sound at half the rate, which leaves more power for the picture. Very high sounds are a little duller. Remove the line for full quality.
 - `ASMPATCH_HK_TEXT=1.25` is the text size. A higher number makes text bigger.
 - `ASMPATCH_HK_BLUR=half` is the background blur. `off` removes it.
 
@@ -73,6 +75,8 @@ export SILKSONG_UNITY_MANAGED="$UNITY_MANAGED"
 export SILKSONG_LETTERBOX_HOST="$LOCAL_ARM64_HOST"
 bash port/silksong/package-first-launch.sh "$PATCHED_PMU" "$LOCAL_DONORS" "$BUILD_OUTPUT"
 ```
+
+`pace.so` needs a C compiler for ARM64 Linux with glibc 2.30 or older. Set it with `AARCH64_CC`, for example `AARCH64_CC="zig cc -target aarch64-linux-gnu.2.28"`.
 
 ## Credits
 

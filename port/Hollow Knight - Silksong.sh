@@ -275,7 +275,16 @@ chmod +x "$GAMEDIR/ua_host"
 $GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" &   # exit hotkey only
 pm_platform_helper "$GAMEDIR/ua_host"
 
-./ua_host "$GAMEDIR"
+# pace.so shows every picture for UA_PACE refreshes of the screen: 2 is 30 pictures a second, evenly spaced. It needs
+# the game itself to be free to run faster. It also fixes a memory leak in Unity. UA_PACE=0 in port.env: none of this.
+if [ "${UA_PACE:-2}" != 0 ] && [ -r "$GAMEDIR/pace.so" ]; then
+  export UA_PACE="${UA_PACE:-2}" UA_FRAME_RATE=60
+  # one job thread leaves the other cores to the game
+  [ -n "${UA_UNITY_ARGS+x}" ] || export UA_UNITY_ARGS="-job-worker-count 1"
+  LD_PRELOAD="$GAMEDIR/pace.so" ./ua_host "$GAMEDIR"
+else
+  ./ua_host "$GAMEDIR"
+fi
 echo "game exited ($?)"
 
 pm_finish
