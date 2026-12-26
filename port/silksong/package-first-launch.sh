@@ -76,6 +76,7 @@ install -m 644 "$source_dir/setup-ui.sh" "$stage/port/silksong/setup/setup-ui.sh
 install -m 644 "$source_dir/upgrade.sh" "$stage/port/silksong/setup/upgrade.sh"
 install -m 644 "$source_dir/upgrade-map.sh" "$stage/port/silksong/setup/upgrade-map.sh"
 install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
+install -m 644 "$source_dir/memory.sh" "$stage/port/silksong/memory.sh"
 install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
 patchscript="$stage/port/silksong/setup/patchscript"
 # Rebuild the full-size map separately and leave setup tools for the launcher's final patch.
@@ -202,6 +203,7 @@ problems, include log.txt from the same folder.
 updated.replace(archive)
 PY
 unzip -p "$archive" silksong/ua_host | cmp - "$SILKSONG_LETTERBOX_HOST"
+unzip -p "$archive" silksong/memory.sh | cmp - "$source_dir/memory.sh"
 unzip -p "$archive" 'Hollow Knight - Silksong.sh' | cmp - "$launcher"
 unzip -p "$archive" silksong/setup/SilksongQuickMap.dll | cmp - "$map_helper"
 unzip -p "$archive" silksong/setup/asmpatch | cmp - "$asmpatch_bin"

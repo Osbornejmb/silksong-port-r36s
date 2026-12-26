@@ -63,6 +63,7 @@ Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts
 
 - `ASMPATCH_HK_TEXT=1.25` is the text size. A higher number makes text bigger.
 - `ASMPATCH_HK_BLUR=half` is the background blur. `off` removes it.
+- `SILKSONG_MEMORY=1` changes a few memory settings of the handheld while the game runs and puts them back after. `0` leaves them alone.
 
 ## Build
 
