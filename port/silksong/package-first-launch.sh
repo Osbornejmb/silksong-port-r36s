@@ -43,6 +43,13 @@ if ! grep -q 'new SilksongQuickMapPatch()' "$asmpatch_source/src/Patch.cs"; then
     edit_patch_list '/new SilksongNativeUi(),/s/$/ new SilksongQuickMapPatch(),/'
 fi
 grep -q 'new SilksongQuickMapPatch()' "$asmpatch_source/src/Patch.cs"
+install -m 644 "$source_dir/SilksongSpeedPatch.cs" "$asmpatch_source/src/Patches/SilksongSpeedPatch.cs"
+if ! grep -q 'new SilksongSpeedPatch()' "$asmpatch_source/src/Patch.cs"; then
+    edit_patch_list '/new SilksongQuickMapPatch(),/s/$/ new SilksongSpeedPatch(),/'
+fi
+grep -q 'new SilksongSpeedPatch()' "$asmpatch_source/src/Patch.cs"
+bash "$source_dir/build-speed.sh" "${SILKSONG_GAME_MANAGED:?Set the managed-alpha4 directory of an installed copy}" "$stage/speed-helper"
+speed_helper="$stage/speed-helper/SilksongSpeed.dll"
 bash "$source_dir/build-quick-map.sh" "${SILKSONG_UNITY_MANAGED:?Set the local Unity managed reference directory}" "$stage/map-helper"
 map_helper="$stage/map-helper/SilksongQuickMap.dll"
 "${DOTNET:-dotnet}" publish "$asmpatch_source/asmpatch.csproj" -c Release -r linux-arm64 --self-contained \
@@ -50,6 +57,15 @@ map_helper="$stage/map-helper/SilksongQuickMap.dll"
     -p:DebugType=none -p:TrimmerRemoveSymbols=true -o "$stage/asmpatch"
 asmpatch_bin="$stage/asmpatch/asmpatch"
 test -s "$asmpatch_bin"
+
+# AARCH64_CC can be several words, such as "zig cc -target aarch64-linux-gnu.2.28".
+read -r -a aarch64_cc <<< "${AARCH64_CC:-aarch64-linux-gnu-gcc}"
+"${aarch64_cc[@]}" -O2 -Wall -shared -fPIC -Wl,-soname,pace.so -o "$stage/pace.so" "$source_dir/pace.c" -ldl
+# ua_host needs glibc 2.30. A pace.so that needs a newer one would stop the game on an older system.
+if grep -aEq 'GLIBC_2\.(3[1-9]|[4-9][0-9])' "$stage/pace.so"; then
+    printf 'pace.so needs a newer glibc than the game. Build it for glibc 2.30 or older (AARCH64_CC).\n' >&2
+    exit 1
+fi
 test -s "${SILKSONG_LETTERBOX_HOST:-}"
 
 bash "$pmu" port new silksong --config "$source_dir/port.toml" --out "$stage/port"
@@ -75,9 +91,12 @@ install -m 755 "$source_dir/../Hollow Knight - Silksong.sh" "$launcher"
 install -m 644 "$source_dir/setup-ui.sh" "$stage/port/silksong/setup/setup-ui.sh"
 install -m 644 "$source_dir/upgrade.sh" "$stage/port/silksong/setup/upgrade.sh"
 install -m 644 "$source_dir/upgrade-map.sh" "$stage/port/silksong/setup/upgrade-map.sh"
+install -m 644 "$source_dir/speed-code.sh" "$stage/port/silksong/setup/speed-code.sh"
+install -m 644 "$speed_helper" "$stage/port/silksong/setup/SilksongSpeed.dll"
 install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
 install -m 644 "$source_dir/memory.sh" "$stage/port/silksong/memory.sh"
 install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
+install -m 644 "$stage/pace.so" "$stage/port/silksong/pace.so"
 patchscript="$stage/port/silksong/setup/patchscript"
 # Rebuild the full-size map separately and leave setup tools for the launcher's final patch.
 awk '
@@ -163,6 +182,7 @@ bash -n "$patchscript"
 bash -n "$stage/port/silksong/setup/setup-ui.sh"
 bash -n "$stage/port/silksong/setup/upgrade.sh"
 bash -n "$stage/port/silksong/setup/upgrade-map.sh"
+bash -n "$stage/port/silksong/setup/speed-code.sh"
 bash "$pmu" port package "$stage/port" --out "$stage/package" --donors "$donors" --asmpatch-bin "$asmpatch_bin"
 archive="$stage/package/silksong.zip"
 # port package selects the ARM64 host independently of --ua-host.
@@ -205,7 +225,10 @@ PY
 unzip -p "$archive" silksong/ua_host | cmp - "$SILKSONG_LETTERBOX_HOST"
 unzip -p "$archive" silksong/memory.sh | cmp - "$source_dir/memory.sh"
 unzip -p "$archive" 'Hollow Knight - Silksong.sh' | cmp - "$launcher"
+unzip -p "$archive" silksong/pace.so | cmp - "$stage/pace.so"
 unzip -p "$archive" silksong/setup/SilksongQuickMap.dll | cmp - "$map_helper"
+unzip -p "$archive" silksong/setup/SilksongSpeed.dll | cmp - "$speed_helper"
+unzip -p "$archive" silksong/setup/speed-code.sh | cmp - "$source_dir/speed-code.sh"
 unzip -p "$archive" silksong/setup/asmpatch | cmp - "$asmpatch_bin"
 unzip -tq "$archive"
 entries=$(unzip -Z1 "$archive")
