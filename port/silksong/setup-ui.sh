@@ -95,6 +95,8 @@ silksong_setup_run() {
             '== '*"installing"*)
                 silksong_setup_screen '04 / Building the installation' 'Installing and checking the game files.' ;;
             PATCH_FAIL_MSG:*)
+                # PortMaster's message has room for the whole reason, and the launcher does not write over it.
+                silksong_loading_stop
                 silksong_setup_screen 'Setup paused' "${line#PATCH_FAIL_MSG:}" ;;
         esac
         # Prefer a real stage or counter update whenever one is available.
