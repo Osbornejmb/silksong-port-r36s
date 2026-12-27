@@ -48,6 +48,19 @@ if ! grep -q 'new SilksongSpeedPatch()' "$asmpatch_source/src/Patch.cs"; then
     edit_patch_list '/new SilksongQuickMapPatch(),/s/$/ new SilksongSpeedPatch(),/'
 fi
 grep -q 'new SilksongSpeedPatch()' "$asmpatch_source/src/Patch.cs"
+# Check the host patcher before publishing an ARM64 binary that cannot run on the build host.
+source "$source_dir/speed-code.sh"
+if ! "${DOTNET:-dotnet}" run --project "$asmpatch_source/asmpatch.csproj" -c Release -- --list > "$stage/patch-list" 2>&1; then
+    cat "$stage/patch-list" >&2
+    exit 1
+fi
+IFS=, read -r -a required_patches <<< "$SILKSONG_SPEED_PATCHES"
+for patch in "${required_patches[@]}"; do
+    if ! awk -v name="$patch" '$1 == name { found = 1 } END { exit !found }' "$stage/patch-list"; then
+        printf 'PortMaster patcher is missing %s. Use the pinned, patched checkout in README.md.\n' "$patch" >&2
+        exit 1
+    fi
+done
 bash "$source_dir/build-speed.sh" "${SILKSONG_GAME_MANAGED:?Set the managed-alpha4 directory of an installed copy}" "$stage/speed-helper"
 speed_helper="$stage/speed-helper/SilksongSpeed.dll"
 bash "$source_dir/build-quick-map.sh" "${SILKSONG_UNITY_MANAGED:?Set the local Unity managed reference directory}" "$stage/map-helper"
