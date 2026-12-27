@@ -57,6 +57,15 @@ map_helper="$stage/map-helper/SilksongQuickMap.dll"
     -p:DebugType=none -p:TrimmerRemoveSymbols=true -o "$stage/asmpatch"
 asmpatch_bin="$stage/asmpatch/asmpatch"
 test -s "$asmpatch_bin"
+
+# AARCH64_CC can be several words, such as "zig cc -target aarch64-linux-gnu.2.28".
+read -r -a aarch64_cc <<< "${AARCH64_CC:-aarch64-linux-gnu-gcc}"
+"${aarch64_cc[@]}" -O2 -Wall -shared -fPIC -Wl,-soname,pace.so -o "$stage/pace.so" "$source_dir/pace.c" -ldl
+# ua_host needs glibc 2.30. A pace.so that needs a newer one would stop the game on an older system.
+if grep -aEq 'GLIBC_2\.(3[1-9]|[4-9][0-9])' "$stage/pace.so"; then
+    printf 'pace.so needs a newer glibc than the game. Build it for glibc 2.30 or older (AARCH64_CC).\n' >&2
+    exit 1
+fi
 test -s "${SILKSONG_LETTERBOX_HOST:-}"
 
 bash "$pmu" port new silksong --config "$source_dir/port.toml" --out "$stage/port"
@@ -86,6 +95,7 @@ install -m 644 "$source_dir/speed-code.sh" "$stage/port/silksong/setup/speed-cod
 install -m 644 "$speed_helper" "$stage/port/silksong/setup/SilksongSpeed.dll"
 install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
 install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
+install -m 644 "$stage/pace.so" "$stage/port/silksong/pace.so"
 patchscript="$stage/port/silksong/setup/patchscript"
 # Rebuild the full-size map separately and leave setup tools for the launcher's final patch.
 awk '
@@ -213,6 +223,7 @@ updated.replace(archive)
 PY
 unzip -p "$archive" silksong/ua_host | cmp - "$SILKSONG_LETTERBOX_HOST"
 unzip -p "$archive" 'Hollow Knight - Silksong.sh' | cmp - "$launcher"
+unzip -p "$archive" silksong/pace.so | cmp - "$stage/pace.so"
 unzip -p "$archive" silksong/setup/SilksongQuickMap.dll | cmp - "$map_helper"
 unzip -p "$archive" silksong/setup/SilksongSpeed.dll | cmp - "$speed_helper"
 unzip -p "$archive" silksong/setup/speed-code.sh | cmp - "$source_dir/speed-code.sh"

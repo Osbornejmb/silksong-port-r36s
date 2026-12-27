@@ -70,8 +70,8 @@ silksong_upgrade_alpha4() (
     if [ -s "$work/Assembly-CSharp.dll" ]; then
         mv -f -- "$work/Assembly-CSharp.dll" "$work/managed/Assembly-CSharp.dll" || stop "Could not write to the card."
     fi
-    if [ -d "$installed" ] &&
-       { [ ! -s "$installed/Assembly-CSharp.dll" ] || [ ! -s "$installed/SilksongQuickMap.dll" ]; }; then
+    # What is installed can be incomplete, or complete but from an older release. Replace it either way.
+    if [ -d "$installed" ]; then
         mv -T -- "$installed" "$work/incomplete-managed" || stop "Could not write to the card."
         if ! mv -T -- "$work/managed" "$installed"; then
             if ! mv -T -- "$work/incomplete-managed" "$installed"; then
@@ -80,11 +80,6 @@ silksong_upgrade_alpha4() (
             fi
             stop "Could not write to the card."
         fi
-    elif [ -d "$installed" ]; then
-        cmp -s "$work/managed/Assembly-CSharp.dll" "$installed/Assembly-CSharp.dll" ||
-            stop "The installed game code does not match this update. Please report this with your log.txt."
-        cmp -s "$helper" "$installed/SilksongQuickMap.dll" ||
-            stop "The installed game code does not match this update. Please report this with your log.txt."
     else
         mv -T -- "$work/managed" "$installed" || stop "Could not write to the card."
     fi
