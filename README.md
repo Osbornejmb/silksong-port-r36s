@@ -71,6 +71,15 @@ Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts
 
 ## Build
 
+From the repository root, set `PATCHED_PMU` to a new local checkout directory, then apply the patch to the pinned revision.
+
+```bash
+git clone --recurse-submodules https://github.com/wild1walker/portmaster-unity.git "$PATCHED_PMU"
+git -C "$PATCHED_PMU" checkout 1ca7998707acd4c19d72e6593578d90bf51d7c9c
+git -C "$PATCHED_PMU" submodule update --init --recursive
+git -C "$PATCHED_PMU" apply "$PWD/port/silksong/portmaster-unity.patch"
+```
+
 Use a locally patched PortMaster Unity checkout and the [local donor build instructions](DONOR.md). The build needs Bash, Python 3, .NET, unzip, the two donor APKs, matching Unity managed references and the ARM64 letterbox host. The map helper compiles against those references. The speed helper compiles against the game's own code, taken from `ports/silksong/managed-alpha4/` of an installed copy. None of the game's code goes into the ZIP. The packaging script checks its generated setup transformations and verifies the ZIP.
 
 ```bash

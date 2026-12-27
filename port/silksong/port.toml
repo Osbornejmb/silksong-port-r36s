@@ -1,4 +1,4 @@
-# Draft. Requires the local portmaster-unity donor-version change.
+# Requires the patched PortMaster Unity checkout described in README.md.
 [port]
 name = "silksong"
 title = "Hollow Knight - Silksong"
@@ -22,7 +22,7 @@ developer = "Team Cherry"
 publisher = "Team Cherry"
 
 [player]
-donor_version = "6000.0.50f1"
+unity = "6000.0.50f1"
 local_donors = false
 backend = "il2cpp"
 abi = "arm64-v8a"
