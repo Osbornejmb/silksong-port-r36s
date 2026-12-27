@@ -14,7 +14,7 @@ public class SilksongGraphics : MonoBehaviour
         None = 0,
         Effects = 1,            // the game's own low graphics tier: glow only where a room needs it, no noise
         FewParticles = 2,       // the game's own Particle Effects: Low
-        SlowBackground = 4,     // the far background, blurred anyway, is drawn again every third frame only
+        SlowBackground = 4,     // the far background, blurred anyway, is drawn again every third frame only while the camera stands still
         NoBackground = 8,       // the far background is not drawn at all
         SmallPicture = 16,      // the world is drawn at 352x220 and stretched
         TinyPicture = 32,       // ... at 256x160
@@ -195,6 +195,9 @@ public class SilksongGraphics : MonoBehaviour
     Camera scene;
     Camera background;
     float farthest;
+    Vector3 lastPosition;       // of the camera, in the frame before
+    float lastView;
+    int movedAt;                // the last frame in which the camera moved
 
     void Awake()
     {
@@ -230,7 +233,12 @@ public class SilksongGraphics : MonoBehaviour
                 Transform found = scene.transform.Find("BlurCamera");
                 if (found != null) background = found.GetComponent<Camera>();
             }
-            if (background != null) background.enabled = !Has(Cut.SlowBackground) || Time.frameCount % 3 == 0;
+            // A moving camera needs a new background in every frame. An old one moves in jumps behind the room.
+            if (scene.transform.position != lastPosition || scene.fieldOfView != lastView) movedAt = Time.frameCount;
+            lastPosition = scene.transform.position;
+            lastView = scene.fieldOfView;
+            bool still = Time.frameCount - movedAt > 5;
+            if (background != null) background.enabled = !Has(Cut.SlowBackground) || !still || Time.frameCount % 3 == 0;
         }
     }
 }
