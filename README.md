@@ -126,4 +126,6 @@ bash port/silksong/package-first-launch.sh "$PATCHED_PMU" "$LOCAL_DONORS" "$BUIL
 
 Thanks to Wild1walker for [PortMaster Unity](https://github.com/wild1walker/portmaster-unity), the runtime and conversion tools used by this port.
 
+Thanks to [MagicHorse-ui](https://github.com/MagicHorse-ui/silksong-sp-test), whose test build ran Silksong 1.1 first.
+
 [Port license](LICENSE) · [PortMaster Unity license](LICENSE.portmaster-unity)
