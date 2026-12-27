@@ -367,3 +367,33 @@ index 1efdde47..e55a0ec8 100755
  [ -n "${REHEARSE_OVER:-}" ] && { m=$(head -1 "$P/${REHEARSE_DONE:-.setup_done}" 2>/dev/null | cut -c1-120 || true); echo "over the install of $REHEARSE_OVER (its marker: ${m:-empty})"; GAME=; }
  case "$GAME" in
    "") ;;
+diff --git a/setup-rs/crates/port/src/rx.rs b/setup-rs/crates/port/src/rx.rs
+index 92d4e805..3ea221c5 100644
+--- a/setup-rs/crates/port/src/rx.rs
++++ b/setup-rs/crates/port/src/rx.rs
+@@ -62,9 +62,14 @@ pub fn date(s: &str) -> Option<(&str, &str, &str)> {
+     }
+ }
+
+-/// `^(\d{4}|5)\.\d+\.\d+[abfpx]\d+$`: a Unity version.
++/// A Unity version, optionally followed by a custom build suffix.
+ pub fn unity_version(s: &str) -> bool {
+-    version_prefix(dollar(s)).is_some_and(|n| n == dollar(s).len())
++    let s = dollar(s);
++    version_prefix(s).is_some_and(|n| {
++        n == s.len() || s[n..].strip_prefix('-').is_some_and(|suffix| {
++            suffix.split('-').all(|part| !part.is_empty() && part.bytes().all(|c| c.is_ascii_alphanumeric()))
++        })
++    })
+ }
+
+ /// The length of the Unity version `(\d{4}|5)\.\d+\.\d+[abfpx]\d+` at the start of s.
+@@ -305,6 +310,8 @@ mod tests {
+         assert_eq!(date("2017-09-29"), Some(("2017", "09", "29")));
+         assert!(date("29/09/2017").is_none());
+         assert!(unity_version("2019.4.8f1") && !unity_version("x") && !unity_version("2019.4.8"));
++        assert!(unity_version("6000.0.50f1-uum-100966-branch1"));
++        assert!(!unity_version("6000.0.50f1-") && !unity_version("6000.0.50f1--branch"));
+         assert_eq!(donor("donor-2019.4.8f1-mono-armv7.apk"), Some(("2019.4.8f1", "mono", "armv7")));
+         assert!(donor("donor-2019.4.8f1-mono-x86.apk").is_none());
+         assert!(ready_marker(".setup_done64") && !ready_marker("setup"));

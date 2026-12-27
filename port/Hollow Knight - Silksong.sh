@@ -85,7 +85,14 @@ pmhwdec_restore() {
   done
   pmhwdec_nodes=()
 }
-trap 'pmhwdec_restore; pm_message_end' EXIT   # funcs.txt set pm_message_end as the EXIT trap: a second trap replaces it
+silksong_loading_stop() { :; }
+trap 'silksong_loading_stop; pmhwdec_restore; pm_message_end' EXIT
+if [ -r "$GAMEDIR/loading-ui.sh" ]; then
+  source "$GAMEDIR/loading-ui.sh"
+  if [ ! -f "$GAMEDIR/.setup_done" ] || [ -d "$GAMEDIR/setup" ]; then
+    silksong_loading_start || true
+  fi
+fi
 
 # ---- first launch: Silksong offline setup
 if [ ! -f "$GAMEDIR/.setup_done" ]; then
@@ -94,9 +101,13 @@ if [ ! -f "$GAMEDIR/.setup_done" ]; then
     silksong_setup_battery
     silksong_setup_run && setup_ready=1
   else
+    silksong_loading_stop
     pm_message "Silksong setup files are missing. Extract the port ZIP again."
   fi
   if [ "${setup_ready:-0}" != 1 ]; then
+    if declare -F silksong_loading_status >/dev/null; then
+      silksong_loading_status 'SETUP PAUSED' 'CHECK PATCHLOG.TXT AND LOG.TXT' || true
+    fi
     sleep 8
     pm_finish
     exit 1
@@ -178,7 +189,11 @@ silksong_backup_saves() (
   echo "saves copied to save-backup"
 )
 if [ -d "$GAMEDIR/setup" ] && { [ ! -f "$GAMEDIR/setup/.saves-copied" ] || [ -d "$GAMEDIR/.save-rotation" ]; }; then
+  if declare -F silksong_loading_status >/dev/null; then
+    silksong_loading_status 'BACKING UP SAVES' 'PRESERVING EXISTING SAVES' || true
+  fi
   if ! silksong_backup_saves; then
+    silksong_loading_stop
     if ! command -v flock >/dev/null 2>&1; then
       pm_message "Updating existing saves requires the flock command on this firmware. Your saves are unchanged."
     else
@@ -193,14 +208,19 @@ if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/Assembly-CSharp.dll" ] ||
    [ ! -s "$GAMEDIR/managed-alpha4/SilksongQuickMap.dll" ]; then
   if [ ! -r "$GAMEDIR/setup/upgrade.sh" ]; then
+    silksong_loading_stop
     pm_message "Silksong update files are missing. Extract the port ZIP again."
     sleep 8
     pm_finish
     exit 1
   fi
   rm -f -- /tmp/silksong-update-error
-  pm_message "Preparing the Silksong quick-map update."
+  if ! declare -F silksong_loading_status >/dev/null || ! silksong_loading_status 'UPDATING QUICK MAP' 'PREPARING MAP FILES'; then
+    silksong_loading_stop
+    pm_message "Preparing the Silksong quick-map update."
+  fi
   if ! source "$GAMEDIR/setup/upgrade.sh" || ! silksong_upgrade_alpha4; then
+    silksong_loading_stop
     reason=$(cat /tmp/silksong-update-error 2>/dev/null)
     sleep 2   # a message replaced while it is still starting can hang PortMaster
     pm_message "Silksong could not update. ${reason:-Check log.txt.}"
@@ -208,13 +228,14 @@ if [ ! -f "$GAMEDIR/.silksong-alpha4" ] ||
     pm_finish
     exit 1
   fi
-  pm_message_end
+  [ "${silksong_loading_active:-0}" = 1 ] || pm_message_end
 fi
 # Refresh the quick-map helper when installing over an already patched game.
 map_helper="$GAMEDIR/setup/SilksongQuickMap.dll"
 installed_helper="$GAMEDIR/managed-alpha4/SilksongQuickMap.dll"
 if [ -s "$map_helper" ] && ! cmp -s "$map_helper" "$installed_helper"; then
   if ! cp -- "$map_helper" "$installed_helper.next" || ! mv -f -- "$installed_helper.next" "$installed_helper"; then
+    silksong_loading_stop
     pm_message "Silksong could not update the quick-map helper. Check free space and try again."
     sleep 8
     pm_finish
@@ -225,13 +246,19 @@ export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
 # the game's options (port.env), and the setup's answers that apply when the game runs
 [ -f "$GAMEDIR/port.env" ] && source "$GAMEDIR/port.env"
 [ -f "$GAMEDIR/answers.env" ] && source "$GAMEDIR/answers.env"
+# The R36S has a separate profile. Other handhelds retain the shared PR defaults.
+case "${DEVICE_NAME:-}" in
+  R36S*|R36s*|r36s*)
+    export SILKSONG_R36S=1
+    export UA_PACE="${SILKSONG_R36S_PACE:-0}" ;;
+  *) export SILKSONG_R36S=0 ;;
+esac
 # A new release: make the faster copy of the game code from it. The game also runs without one.
+speed_failed=0
 if [ -s "$GAMEDIR/setup/SilksongSpeed.dll" ] && [ -r "$GAMEDIR/setup/speed-code.sh" ]; then
   if [ "${SILKSONG_SPEED:-1}" != 0 ]; then
-    pm_message "Preparing the faster game code."
     source "$GAMEDIR/setup/speed-code.sh"
-    silksong_speed_code || echo "The game runs without the faster code."
-    pm_message_end
+    silksong_speed_code || { speed_failed=1; echo "The game runs without the faster code."; }
   else
     # The previous release's copy must not be selected if speed is enabled later.
     rm -rf -- "$GAMEDIR/managed-speed" || { echo "Could not remove the old faster code."; exit 1; }
@@ -241,6 +268,7 @@ fi
 # ---- the game is set up: what a setup cut off right after it marked the game set up left behind,
 # and the setup files a release unzipped over the set-up game brings again, are not needed to play
 for d in setup donor gamedata/.setup; do
+  [ "$d" != setup ] || [ "$speed_failed" = 0 ] || continue
   [ -d "$GAMEDIR/$d" ] && rm -rf "${GAMEDIR:?}/$d" && echo "removed $d: the setup's, not needed to play"
 done
 # Only remove work folders whose owning update process has exited.
@@ -258,6 +286,8 @@ for d in "$GAMEDIR"/.native-ui.*; do
     fi
   fi
 done
+silksong_loading_stop
+pm_message_end
 
 # the built-in pad reaches the game as an Android gamepad (ua_host: SDL GameController ->
 # KeyEvent and MotionEvent)
@@ -265,7 +295,7 @@ export SDL_GAMECONTROLLERCONFIG="${SDL_GAMECONTROLLERCONFIG:-$sdl_controllerconf
 # audio: SDL's own choice (a 64-bit program reaches the system's sound server or ALSA itself)
 export UA_FPS=${UA_FPS:-10}                     # a line of frame statistics every 10 s in log.txt
 # the faster copy of the game code (SILKSONG_SPEED=0 in port.env: the normal one)
-if [ "${SILKSONG_SPEED:-1}" != 0 ] && [ -s "$GAMEDIR/managed-speed/SilksongSpeed.dll" ]; then
+if [ "$speed_failed" = 0 ] && [ "${SILKSONG_SPEED:-1}" != 0 ] && [ -s "$GAMEDIR/managed-speed/SilksongSpeed.dll" ]; then
   export UA_MONO64_MANAGED="$GAMEDIR/managed-speed"
 fi
 # ua_host's layers that leave the picture and the play as they are (docs/runtime.md; port.env or the

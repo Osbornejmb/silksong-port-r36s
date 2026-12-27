@@ -24,7 +24,14 @@ public class SilksongGraphics : MonoBehaviour
 
     public static readonly string[] Names = { "Original", "Light", "Low", "Potato" };
 
-    static readonly string[] Descriptions =
+    static readonly bool r36s = Environment.GetEnvironmentVariable("SILKSONG_R36S") == "1";
+    static readonly string[] Descriptions = r36s ? new[]
+    {
+        "Full size, all effects.",
+        "512 x 320, less glow and fewer particles. Heavy rooms use 352 x 220.",
+        "352 x 220, less glow and fewer particles.",
+        "256 x 160, no far background."
+    } : new[]
     {
         "Everything the game draws.",
         "Less glow, fewer particles. Heavy rooms get softer.",
@@ -32,7 +39,13 @@ public class SilksongGraphics : MonoBehaviour
         "No far background, big pixels. Fastest."
     };
 
-    static readonly Cut[] Levels =
+    static readonly Cut[] Levels = r36s ? new[]
+    {
+        Cut.None,
+        Cut.Effects | Cut.FewParticles | Cut.MediumPicture | Cut.SmallerWhenHeavy,
+        Cut.Effects | Cut.FewParticles | Cut.SmallPicture,
+        Cut.Effects | Cut.FewParticles | Cut.NoBackground | Cut.TinyPicture
+    } : new[]
     {
         Cut.None,
         Cut.Effects | Cut.FewParticles | Cut.SlowBackground | Cut.MediumPicture | Cut.SmallerWhenHeavy,
@@ -40,7 +53,7 @@ public class SilksongGraphics : MonoBehaviour
         Cut.Effects | Cut.FewParticles | Cut.NoBackground | Cut.TinyPicture
     };
 
-    const string Setting = "SilksongSpeedGraphics";
+    static string Setting => r36s ? "SilksongGraphicsR36S" : "SilksongSpeedGraphics";
     static int level = -1;     // not read yet
     static Cut cuts;
     static SilksongGraphics instance;
@@ -201,6 +214,9 @@ public class SilksongGraphics : MonoBehaviour
             description.text = Descriptions[Level];
         }
         if (Has(Cut.SmallerWhenHeavy)) WatchSpeed();
+        // On R36S, keep the game's background cameras rendering every frame.
+        // Potato alone suppresses the far background.
+        if (r36s && !Has(Cut.NoBackground)) return;
         if (Has(Cut.NoBackground))
         {
             BlurPlane plane = BlurPlane.ClosestBlurPlane;

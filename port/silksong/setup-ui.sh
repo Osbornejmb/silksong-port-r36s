@@ -17,6 +17,11 @@ silksong_setup_battery() {
 
 silksong_setup_screen() {
     local phase=$1 message=$2
+    setup_phase=$phase
+    if declare -F silksong_loading_status >/dev/null && silksong_loading_status "$phase" "$message"; then
+        last_screen=$SECONDS
+        return 0
+    fi
     # A message that is replaced while it is still starting can hang PortMaster, so leave 2 s between them.
     while [ $((SECONDS - ${last_screen:--2})) -lt 2 ]; do sleep 0.2; done
     last_screen=$SECONDS
@@ -27,7 +32,9 @@ silksong_setup_screen() {
 # Show how far a long stage is, at most once a minute because every update redraws the screen.
 silksong_setup_progress() {
     local phase=$1 what=$2 done=$3 total=$4
-    [ $((SECONDS - ${last_progress:--60})) -ge 60 ] || return 0
+    local interval=60
+    [ "${silksong_loading_active:-0}" != 1 ] || interval=2
+    [ $((SECONDS - ${last_progress:--60})) -ge "$interval" ] || return 0
     silksong_setup_screen "$phase" "$what: $done of $total"
     last_progress=$SECONDS
 }
@@ -97,7 +104,7 @@ silksong_setup_run() {
     done
     exec {setup_fd}<&-
     if [ "$status" -eq 0 ] && [ -f "$GAMEDIR/.setup_done" ]; then
-        pm_message_end
+        [ "${silksong_loading_active:-0}" = 1 ] || pm_message_end
         return 0
     fi
     return 1

@@ -2,7 +2,7 @@
 
 An unofficial Silksong port for the R36S. Use your own GOG Linux copy (build `1.0.29315`) or Steam Linux game files (build `22479045`).
 
-[Download alpha.7](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.7/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.7)
+[Download alpha.8](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.8/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.8)
 
 ## Handhelds reported tested
 
@@ -10,7 +10,7 @@ An unofficial Silksong port for the R36S. Use your own GOG Linux copy (build `1.
 - **Miyoo Flip** (spruceOS 4.6.0)
 - **RG353V** (64-bit dArkOS)
 
-These reports cover earlier builds. The current alpha.7 setup and updated ZIP still need a fresh R36S device test.
+These reports cover earlier builds. The current alpha.8 setup and updated ZIP still need a fresh R36S device test.
 
 ## Fresh install
 
@@ -32,15 +32,16 @@ The port copies existing saves to `ports/silksong/save-backup/` before applying 
 
 To restore a copy, close the game, back up your current `data/` folder, then copy the backup's `default` folder into `ports/silksong/data/external/`.
 
-If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.3/silksong.zip) and unzip it into the card’s `ports/` folder. Choose **Replace** if asked and keep the existing `silksong` folder. Open the game from the Ports menu. Once it reaches the title screen, quit and follow the alpha.7 steps below as an alpha.3 user.
+If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.3/silksong.zip) and unzip it into the card’s `ports/` folder. Choose **Replace** if asked and keep the existing `silksong` folder. Open the game from the Ports menu. Once it reaches the title screen, quit and follow the alpha.8 steps below as an alpha.3 user.
 
-### Install alpha.7
+### Install alpha.8
 
-1. [Download alpha.7](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.7/silksong.zip) and unzip it into your card’s `ports/` folder. Choose **Replace** if asked. Leave your existing `silksong` folder on the card so the update can reuse the game files already there.
-2. **From alpha.3:** Put your original GOG Linux installer (the `.sh` file) or extracted GOG game files into `ports/silksong/gamedata/`. The update uses these files to rebuild the map. **From alpha.4, alpha.5 or alpha.6:** If the first setup already finished preparing your game files, go straight to step 3.
-3. Open **Hollow Knight - Silksong** from the Ports menu. Let the update finish, then check that your existing save loads.
+1. Back up `ports/silksong/data/` before updating.
+2. Download [alpha.8](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.8/silksong.zip) and extract it into `ports/`. Choose Replace if asked and keep the existing `silksong` folder.
+3. From alpha.3, keep the original GOG installer or extracted game files in `ports/silksong/gamedata/` for the map update. From alpha.4 through alpha.7, reuse the existing converted files.
+4. Launch **Hollow Knight - Silksong**, let preparation finish and check that your save loads.
 
-If alpha.4, alpha.5 or alpha.6 stopped at **Preparing the Silksong quick-map update**, follow the same steps. Alpha.7 can retry that step using the game files already on your card. If it gets stuck again, include the last few lines of `ports/silksong/log.txt` in your report.
+The setup animation covers preparation, save backups, map updates and speed patching. If SDL cannot start, PortMaster's message screen is used instead.
 
 ## Common problems
 
@@ -68,6 +69,19 @@ Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts
 - `SILKSONG_GRAPHICS=1` adds **Graphics Level** to the game's Video menu: Original, Light, Low (the default) and Potato. `0` removes it and keeps the picture as it was before. It needs `SILKSONG_SPEED=1`.
 - `ASMPATCH_HK_BLUR=half` is the background blur. `off` removes it.
 - `SILKSONG_MEMORY=1` changes a few memory settings of the handheld while the game runs and puts them back after. `0` leaves them alone.
+
+### R36S graphics levels
+
+Low is the default. Original, Light and Low keep the background camera running every frame.
+
+| Level | R36S settings |
+|---|---|
+| Original | Full size, all effects |
+| Light | 512x320, less glow and fewer particles. Heavy rooms drop to 352x220 |
+| Low | 352x220, less glow and fewer particles |
+| Potato | 256x160, no far background |
+
+Stable 30 FPS and glitch-free rendering still need verification on the R36S.
 
 ## Build
 

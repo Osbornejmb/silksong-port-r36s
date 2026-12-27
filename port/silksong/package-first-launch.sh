@@ -80,6 +80,11 @@ if grep -aEq 'GLIBC_2\.(3[1-9]|[4-9][0-9])' "$stage/pace.so"; then
     exit 1
 fi
 test -s "${SILKSONG_LETTERBOX_HOST:-}"
+"${aarch64_cc[@]}" -O2 -Wall -Wextra -o "$stage/loading-screen" "$source_dir/loading-screen.c" -ldl -lm
+if grep -aEq 'GLIBC_2\.(3[1-9]|[4-9][0-9])' "$stage/loading-screen"; then
+    printf 'loading-screen needs glibc 2.30 or older.\n' >&2
+    exit 1
+fi
 
 bash "$pmu" port new silksong --config "$source_dir/port.toml" --out "$stage/port"
 # The upstream template offers keep_installers, but this port always keeps originals.
@@ -110,6 +115,8 @@ install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
 install -m 644 "$source_dir/memory.sh" "$stage/port/silksong/memory.sh"
 install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
 install -m 644 "$stage/pace.so" "$stage/port/silksong/pace.so"
+install -m 755 "$stage/loading-screen" "$stage/port/silksong/loading-screen"
+install -m 644 "$source_dir/loading-ui.sh" "$stage/port/silksong/loading-ui.sh"
 patchscript="$stage/port/silksong/setup/patchscript"
 # Rebuild the full-size map separately and leave setup tools for the launcher's final patch.
 awk '
@@ -220,6 +227,13 @@ with ZipFile(archive) as source, ZipFile(updated, "w") as out:
             )
             if count != 1:
                 raise RuntimeError("Could not update the packaged setup instructions")
+            data, count = re.subn(
+                rb"(?ms)^2[.] Launch Hollow Knight - Silksong.*?(?=^3[.])",
+                b"2. Launch Hollow Knight - Silksong from the Ports menu. The animated loading screen shows setup stages and available conversion counts. If SDL cannot start, PortMaster messages are used instead. Keep the handheld powered on.\r\n",
+                data,
+            )
+            if count != 1:
+                raise RuntimeError("Could not update the packaged loading instructions")
             data += b"""
 ## Save backups and setup
 
@@ -231,6 +245,9 @@ installs and empty save folders do not require it.
 The setup screen shows stages, elapsed time and available conversion counts.
 For setup problems, include patchlog.txt from ports/silksong/. For game
 problems, include log.txt from the same folder.
+
+On R36S, Graphics Level defaults to Low. Original, Light and Low keep
+backgrounds rendering every frame. Stable 30 FPS still needs device testing.
 """
         out.writestr(entry, data)
 updated.replace(archive)
@@ -242,6 +259,8 @@ unzip -p "$archive" silksong/pace.so | cmp - "$stage/pace.so"
 unzip -p "$archive" silksong/setup/SilksongQuickMap.dll | cmp - "$map_helper"
 unzip -p "$archive" silksong/setup/SilksongSpeed.dll | cmp - "$speed_helper"
 unzip -p "$archive" silksong/setup/speed-code.sh | cmp - "$source_dir/speed-code.sh"
+unzip -p "$archive" silksong/loading-ui.sh | cmp - "$source_dir/loading-ui.sh"
+unzip -p "$archive" silksong/loading-screen | cmp - "$stage/loading-screen"
 unzip -p "$archive" silksong/setup/asmpatch | cmp - "$asmpatch_bin"
 unzip -tq "$archive"
 entries=$(unzip -Z1 "$archive")
