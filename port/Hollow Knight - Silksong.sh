@@ -262,15 +262,27 @@ export UA_FPS=${UA_FPS:-10}                     # a line of frame statistics eve
 [ -n "${UA_PRESENT_SYNC+x}" ] || export UA_PRESENT_SYNC=end
 # memory settings that suit the game, only while it runs (SILKSONG_MEMORY=0 in port.env: none of this)
 if [ "${SILKSONG_MEMORY:-1}" != 0 ] && [ -r "$GAMEDIR/memory.sh" ]; then
-  trap '$ESUDO sh "$GAMEDIR/memory.sh" stop; pmhwdec_restore; pm_message_end' EXIT
-  $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" sh "$GAMEDIR/memory.sh" start
-  # Unity's memory in blocks of 256 KB instead of 1 MB: more of them become empty and go back to the system
-  if [ -z "${UA_BOOT_CONFIG+x}" ]; then
-    UA_BOOT_CONFIG=
-    for kind in main thread gfx-main gfx-thread; do
-      UA_BOOT_CONFIG="$UA_BOOT_CONFIG memorysetup-$kind-allocator-block-size=262144"
-    done
-    export UA_BOOT_CONFIG
+  if ! command -v flock >/dev/null 2>&1; then
+    echo "Memory tuning skipped: flock is unavailable."
+  else
+    # Memory settings are shared across launches. Keep the lock through the EXIT cleanup.
+    exec 8> /tmp/silksong-memory-launch.lock || exit 1
+    if ! flock -n 8; then
+      pm_message "Silksong is already running. Close the other launch first."
+      sleep 3
+      pm_finish
+      exit 1
+    fi
+    trap '$ESUDO sh "$GAMEDIR/memory.sh" stop; pmhwdec_restore; pm_message_end' EXIT
+    $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" sh "$GAMEDIR/memory.sh" start
+    # Unity's memory in blocks of 256 KB instead of 1 MB: more of them become empty and go back to the system
+    if [ -z "${UA_BOOT_CONFIG+x}" ]; then
+      UA_BOOT_CONFIG=
+      for kind in main thread gfx-main gfx-thread; do
+        UA_BOOT_CONFIG="$UA_BOOT_CONFIG memorysetup-$kind-allocator-block-size=262144"
+      done
+      export UA_BOOT_CONFIG
+    fi
   fi
 fi
 # handhelds without analog sticks whose pad mapping still names a left stick: where PortMaster says there are
@@ -285,7 +297,7 @@ fi
 chmod +x "$GAMEDIR/ua_host"
 [ -f "$GAMEDIR/pmhwdec/pmhwdec-cedard" ] && chmod +x "$GAMEDIR/pmhwdec/pmhwdec-cedard"   # libpmhwdec's Allwinner decoder, where the port ships it
 
-$GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" &   # exit hotkey only
+$GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" 8>&- &   # exit hotkey only
 pm_platform_helper "$GAMEDIR/ua_host"
 
 ./ua_host "$GAMEDIR"
