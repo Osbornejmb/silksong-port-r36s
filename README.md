@@ -64,14 +64,16 @@ Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts
 - `UA_PACE=2` shows every picture for two refreshes of the screen, which is an even 30 pictures a second. It also fixes a memory leak. `0` turns both off.
 - `UA_AUDIO_RATE=24000` mixes the sound at half the rate, which leaves more power for the picture. Very high sounds are a little duller. Remove the line for full quality.
 - `ASMPATCH_HK_TEXT=1.25` is the text size. A higher number makes text bigger.
+- `SILKSONG_SPEED=1` uses a copy of the game's code with less loading and fewer freezes. `0` uses the normal one. If disabled during an update, extract the port ZIP again and set it to `1` before launching to prepare the faster copy.
 - `ASMPATCH_HK_BLUR=half` is the background blur. `off` removes it.
 
 ## Build
 
-Use a locally patched PortMaster Unity checkout and the [local donor build instructions](DONOR.md). The build needs Bash, Python 3, .NET, unzip, the two donor APKs, matching Unity managed references and the ARM64 letterbox host. The map helper compiles against those references. The packaging script checks its generated setup transformations and verifies the ZIP.
+Use a locally patched PortMaster Unity checkout and the [local donor build instructions](DONOR.md). The build needs Bash, Python 3, .NET, unzip, the two donor APKs, matching Unity managed references and the ARM64 letterbox host. The map helper compiles against those references. The speed helper compiles against the game's own code, taken from `ports/silksong/managed-alpha4/` of an installed copy. None of the game's code goes into the ZIP. The packaging script checks its generated setup transformations and verifies the ZIP.
 
 ```bash
 export SILKSONG_UNITY_MANAGED="$UNITY_MANAGED"
+export SILKSONG_GAME_MANAGED="$MANAGED_ALPHA4_OF_AN_INSTALLED_COPY"
 export SILKSONG_LETTERBOX_HOST="$LOCAL_ARM64_HOST"
 bash port/silksong/package-first-launch.sh "$PATCHED_PMU" "$LOCAL_DONORS" "$BUILD_OUTPUT"
 ```
