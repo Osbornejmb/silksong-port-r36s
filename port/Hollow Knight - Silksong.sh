@@ -276,6 +276,33 @@ fi
 [ -n "${UA_GL_ARENA+x}" ] || export UA_GL_ARENA=1
 [ -n "${UA_GLES_POOL+x}" ] || export UA_GLES_POOL=1
 [ -n "${UA_PRESENT_SYNC+x}" ] || export UA_PRESENT_SYNC=end
+# memory settings that suit the game, only while it runs (SILKSONG_MEMORY=0 in port.env: none of this)
+if [ -r "$GAMEDIR/memory.sh" ]; then
+  if ! command -v flock >/dev/null 2>&1; then
+    echo "Memory tuning skipped: flock is unavailable."
+  else
+    # Memory settings are shared across launches. Keep the lock through the EXIT cleanup.
+    exec 8> /tmp/silksong-memory-launch.lock || exit 1
+    if ! flock -n 8; then
+      pm_message "Silksong is already running. Close the other launch first."
+      sleep 3
+      pm_finish
+      exit 1
+    fi
+    if [ "${SILKSONG_MEMORY:-1}" != 0 ]; then
+      trap '$ESUDO sh "$GAMEDIR/memory.sh" stop; pmhwdec_restore; pm_message_end' EXIT
+      $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" sh "$GAMEDIR/memory.sh" start
+      # Unity's memory in blocks of 256 KB instead of 1 MB: more of them become empty and go back to the system
+      if [ -z "${UA_BOOT_CONFIG+x}" ]; then
+        UA_BOOT_CONFIG=
+        for kind in main thread gfx-main gfx-thread; do
+          UA_BOOT_CONFIG="$UA_BOOT_CONFIG memorysetup-$kind-allocator-block-size=262144"
+        done
+        export UA_BOOT_CONFIG
+      fi
+    fi
+  fi
+fi
 # handhelds without analog sticks whose pad mapping still names a left stick: where PortMaster says there are
 # none (device_info.txt: ANALOG_STICKS=0), auto means a pad without sticks
 if [ "${ANALOG_STICKS:-2}" = 0 ]; then
@@ -288,7 +315,7 @@ fi
 chmod +x "$GAMEDIR/ua_host"
 [ -f "$GAMEDIR/pmhwdec/pmhwdec-cedard" ] && chmod +x "$GAMEDIR/pmhwdec/pmhwdec-cedard"   # libpmhwdec's Allwinner decoder, where the port ships it
 
-$GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" &   # exit hotkey only
+$GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" 8>&- &   # exit hotkey only
 pm_platform_helper "$GAMEDIR/ua_host"
 
 # pace.so shows every picture for UA_PACE refreshes of the screen: 2 is 30 pictures a second, evenly spaced. It needs

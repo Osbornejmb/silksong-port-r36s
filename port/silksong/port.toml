@@ -67,6 +67,7 @@ package = "com.pmunity.silksong"
 "Select + Start" = "Quit (PortMaster launcher)"
 
 [runtime]
+SILKSONG_MEMORY = "1"
 UA_PAD_NAME = "Microsoft X-Box 360 pad"
 UA_RENDER_SIZE = "352x220"
 UA_ASPECT = "8:5"

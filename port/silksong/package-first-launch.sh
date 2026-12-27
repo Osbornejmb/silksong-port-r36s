@@ -94,6 +94,7 @@ install -m 644 "$source_dir/upgrade-map.sh" "$stage/port/silksong/setup/upgrade-
 install -m 644 "$source_dir/speed-code.sh" "$stage/port/silksong/setup/speed-code.sh"
 install -m 644 "$speed_helper" "$stage/port/silksong/setup/SilksongSpeed.dll"
 install -m 644 "$map_helper" "$stage/port/silksong/setup/SilksongQuickMap.dll"
+install -m 644 "$source_dir/memory.sh" "$stage/port/silksong/memory.sh"
 install -m 644 "$source_dir/zram.sh" "$stage/port/silksong/zram.sh"
 install -m 644 "$stage/pace.so" "$stage/port/silksong/pace.so"
 patchscript="$stage/port/silksong/setup/patchscript"
@@ -222,6 +223,7 @@ problems, include log.txt from the same folder.
 updated.replace(archive)
 PY
 unzip -p "$archive" silksong/ua_host | cmp - "$SILKSONG_LETTERBOX_HOST"
+unzip -p "$archive" silksong/memory.sh | cmp - "$source_dir/memory.sh"
 unzip -p "$archive" 'Hollow Knight - Silksong.sh' | cmp - "$launcher"
 unzip -p "$archive" silksong/pace.so | cmp - "$stage/pace.so"
 unzip -p "$archive" silksong/setup/SilksongQuickMap.dll | cmp - "$map_helper"

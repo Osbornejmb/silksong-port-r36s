@@ -67,6 +67,7 @@ Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts
 - `SILKSONG_SPEED=1` uses a copy of the game's code with less loading and fewer freezes. `0` uses the normal one. If disabled during an update, extract the port ZIP again and set it to `1` before launching to prepare the faster copy.
 - `SILKSONG_GRAPHICS=1` adds **Graphics Level** to the game's Video menu: Original, Light, Low (the default) and Potato. `0` removes it and keeps the picture as it was before. It needs `SILKSONG_SPEED=1`.
 - `ASMPATCH_HK_BLUR=half` is the background blur. `off` removes it.
+- `SILKSONG_MEMORY=1` changes a few memory settings of the handheld while the game runs and puts them back after. `0` leaves them alone.
 
 ## Build
 
