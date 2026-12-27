@@ -45,7 +45,8 @@ lowmem_pcm_budget_mb = 16
 
 [convert.textures]
 scale = 0.375
-sharp_names = "SDF|tmpro|Font Texture"
+# Hornet_Map_Patch: the map of the areas that 1.1 adds
+sharp_names = "SDF|tmpro|Font Texture|Hornet_Map_Patch"
 exact_names = '^sactx-0-4096x4096-BC7-Hornet_Map-(52145ae4|ddb443a8)$'
 block = [6, 6]
 quality = "medium"
