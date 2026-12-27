@@ -62,7 +62,7 @@ If that does not help, open an issue with your handheld, its system version and 
 
 Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts the original file back.
 
-- `UA_PACE=2` shows every picture for two refreshes of the screen, which is an even 30 pictures a second. It also fixes a memory leak. `0` turns both off.
+- `UA_PACE=2` shows every picture for two refreshes of the screen, which is an even 30 pictures a second. It also fixes a memory leak. `1` keeps only the leak fix. `0` turns both off. On the R36S, change `SILKSONG_R36S_PACE` instead. It is `1` there, because pacing makes that handheld slower.
 - `UA_AUDIO_RATE=24000` mixes the sound at half the rate, which leaves more power for the picture. Very high sounds are a little duller. Remove the line for full quality.
 - `ASMPATCH_HK_TEXT=1.25` is the text size. A higher number makes text bigger.
 - `SILKSONG_SPEED=1` uses a copy of the game's code with less loading and fewer freezes. `0` uses the normal one. If disabled during an update, extract the port ZIP again and set it to `1` before launching to prepare the faster copy.
