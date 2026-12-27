@@ -277,7 +277,7 @@ fi
 [ -n "${UA_GLES_POOL+x}" ] || export UA_GLES_POOL=1
 [ -n "${UA_PRESENT_SYNC+x}" ] || export UA_PRESENT_SYNC=end
 # memory settings that suit the game, only while it runs (SILKSONG_MEMORY=0 in port.env: none of this)
-if [ "${SILKSONG_MEMORY:-1}" != 0 ] && [ -r "$GAMEDIR/memory.sh" ]; then
+if [ -r "$GAMEDIR/memory.sh" ]; then
   if ! command -v flock >/dev/null 2>&1; then
     echo "Memory tuning skipped: flock is unavailable."
   else
@@ -289,15 +289,17 @@ if [ "${SILKSONG_MEMORY:-1}" != 0 ] && [ -r "$GAMEDIR/memory.sh" ]; then
       pm_finish
       exit 1
     fi
-    trap '$ESUDO sh "$GAMEDIR/memory.sh" stop; pmhwdec_restore; pm_message_end' EXIT
-    $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" sh "$GAMEDIR/memory.sh" start
-    # Unity's memory in blocks of 256 KB instead of 1 MB: more of them become empty and go back to the system
-    if [ -z "${UA_BOOT_CONFIG+x}" ]; then
-      UA_BOOT_CONFIG=
-      for kind in main thread gfx-main gfx-thread; do
-        UA_BOOT_CONFIG="$UA_BOOT_CONFIG memorysetup-$kind-allocator-block-size=262144"
-      done
-      export UA_BOOT_CONFIG
+    if [ "${SILKSONG_MEMORY:-1}" != 0 ]; then
+      trap '$ESUDO sh "$GAMEDIR/memory.sh" stop; pmhwdec_restore; pm_message_end' EXIT
+      $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" sh "$GAMEDIR/memory.sh" start
+      # Unity's memory in blocks of 256 KB instead of 1 MB: more of them become empty and go back to the system
+      if [ -z "${UA_BOOT_CONFIG+x}" ]; then
+        UA_BOOT_CONFIG=
+        for kind in main thread gfx-main gfx-thread; do
+          UA_BOOT_CONFIG="$UA_BOOT_CONFIG memorysetup-$kind-allocator-block-size=262144"
+        done
+        export UA_BOOT_CONFIG
+      fi
     fi
   fi
 fi
