@@ -222,12 +222,20 @@ if [ -s "$map_helper" ] && ! cmp -s "$map_helper" "$installed_helper"; then
   fi
 fi
 export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
+# the game's options (port.env), and the setup's answers that apply when the game runs
+[ -f "$GAMEDIR/port.env" ] && source "$GAMEDIR/port.env"
+[ -f "$GAMEDIR/answers.env" ] && source "$GAMEDIR/answers.env"
 # A new release: make the faster copy of the game code from it. The game also runs without one.
 if [ -s "$GAMEDIR/setup/SilksongSpeed.dll" ] && [ -r "$GAMEDIR/setup/speed-code.sh" ]; then
-  pm_message "Preparing the faster game code."
-  source "$GAMEDIR/setup/speed-code.sh"
-  silksong_speed_code || echo "The game runs without the faster code."
-  pm_message_end
+  if [ "${SILKSONG_SPEED:-1}" != 0 ]; then
+    pm_message "Preparing the faster game code."
+    source "$GAMEDIR/setup/speed-code.sh"
+    silksong_speed_code || echo "The game runs without the faster code."
+    pm_message_end
+  else
+    # The previous release's copy must not be selected if speed is enabled later.
+    rm -rf -- "$GAMEDIR/managed-speed" || { echo "Could not remove the old faster code."; exit 1; }
+  fi
 fi
 
 # ---- the game is set up: what a setup cut off right after it marked the game set up left behind,
@@ -256,9 +264,6 @@ done
 export SDL_GAMECONTROLLERCONFIG="${SDL_GAMECONTROLLERCONFIG:-$sdl_controllerconfig}"
 # audio: SDL's own choice (a 64-bit program reaches the system's sound server or ALSA itself)
 export UA_FPS=${UA_FPS:-10}                     # a line of frame statistics every 10 s in log.txt
-# the game's options (port.env), and the setup's answers that apply when the game runs
-[ -f "$GAMEDIR/port.env" ] && source "$GAMEDIR/port.env"
-[ -f "$GAMEDIR/answers.env" ] && source "$GAMEDIR/answers.env"
 # the faster copy of the game code (SILKSONG_SPEED=0 in port.env: the normal one)
 if [ "${SILKSONG_SPEED:-1}" != 0 ] && [ -s "$GAMEDIR/managed-speed/SilksongSpeed.dll" ]; then
   export UA_MONO64_MANAGED="$GAMEDIR/managed-speed"
