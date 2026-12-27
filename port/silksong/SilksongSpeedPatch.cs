@@ -60,6 +60,7 @@ sealed class SilksongSpeedPatch : Patch
         load.GetILProcessor().InsertAfter(first, ask);
         load.GetILProcessor().InsertBefore(ask, Instruction.Create(OpCodes.Ldfld, self));
         result.Details.Add("SceneLoad: clears memory between rooms only when it is short");
+        Tier(Method(main.GetType("CameraController"), "ApplyEffectConfiguration"));
         SameLanguage(game.Load("TeamCherry.Localization").MainModule);
         SkipToolkit(game.Load("UnityEngine.UIElementsModule").MainModule);
         MissingClasses(game.Load("PlayMaker").MainModule);
@@ -113,6 +114,15 @@ sealed class SilksongSpeedPatch : Patch
         start.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
         game.MarkChanged(module.Assembly);
         result.Details.Add($"{module.Name}: UI Toolkit's data binding not set up at the start");
+    }
+
+    /// <summary>The camera's effects follow the graphics level chosen in the Video menu.</summary>
+    void Tier(MethodDefinition method)
+    {
+        var tier = method.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "get_GraphicsTier");
+        tier.OpCode = OpCodes.Call;
+        tier.Operand = method.Module.ImportReference(Method(helper.Module.GetType("SilksongGraphics"), "Tier"));
+        result.Details.Add("CameraController.ApplyEffectConfiguration: follows the graphics level");
     }
 
     /// <summary>The pool takes an object made ahead when there is one.</summary>

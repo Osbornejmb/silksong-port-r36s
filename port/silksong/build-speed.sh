@@ -10,7 +10,7 @@ mkdir -p -- "$2"
 output=$(realpath -- "$2")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-cp -- "$source_dir/SilksongSpeed.cs" "$work/"
+cp -- "$source_dir/SilksongSpeed.cs" "$source_dir/SilksongGraphics.cs" "$work/"
 cat > "$work/SilksongSpeed.csproj" <<'EOF'
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

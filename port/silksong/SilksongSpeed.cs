@@ -222,6 +222,7 @@ public static class SilksongSpeed
         pool = null;
         work = null;
         saveOpening = false;
+        SilksongGraphics.MenuStarted();
         GameManager.instance.StartCoroutine(MakeInMenu());
     }
 
