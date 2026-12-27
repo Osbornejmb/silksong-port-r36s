@@ -14,8 +14,9 @@ setup_time = "about 80 minutes on a Miyoo Flip"
 [game]
 data = "Hollow Knight Silksong_Data"
 build = "linux"
-unity_versions = ["6000.0.50f1-uum-100966-branch1"]
-what = "Hollow Knight: Silksong for Linux, GOG build 1.0.29315 or Steam build 22479045"
+# Silksong 1.0 and 1.1
+unity_versions = ["6000.0.50f1-uum-100966-branch1", "6000.0.61f1"]
+what = "Hollow Knight: Silksong 1.0 or 1.1 for Linux, from Steam or GOG"
 size_mb = 7765
 setup_space_mb = 24000
 developer = "Team Cherry"
@@ -26,7 +27,7 @@ unity = "6000.0.50f1"
 local_donors = false
 backend = "il2cpp"
 abi = "arm64-v8a"
-donors = ["donor-6000.0.50f1-il2cpp-arm64.apk", "donor-6000.0.50f1-mono-armv7.apk"]
+donors = ["donor-6000.0.50f1-il2cpp-arm64.apk", "donor-6000.0.50f1-mono-armv7.apk", "donor-6000.0.61f1-il2cpp-arm64.apk", "donor-6000.0.61f1-mono-armv7.apk"]
 
 [convert]
 steps = ["shaders", "settings", "audio", "quality", "textures", "video"]
@@ -45,7 +46,7 @@ lowmem_pcm_budget_mb = 16
 [convert.textures]
 scale = 0.375
 sharp_names = "SDF|tmpro|Font Texture"
-exact_names = '^sactx-0-4096x4096-BC7-Hornet_Map-52145ae4$'
+exact_names = '^sactx-0-4096x4096-BC7-Hornet_Map-(52145ae4|ddb443a8)$'
 block = [6, 6]
 quality = "medium"
 mips = "keep"

@@ -8,7 +8,9 @@ source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 upstream=$(cd -- "$1" && pwd)
 pmu="$upstream/setup-rs/tools/pmu.sh"
 donors=$(cd -- "$2" && pwd)
-donor_names=(donor-6000.0.50f1-il2cpp-arm64.apk donor-6000.0.50f1-mono-armv7.apk)
+# Silksong 1.0 and 1.1 are made with different Unity versions. Each needs its own pair.
+donor_names=(donor-6000.0.50f1-il2cpp-arm64.apk donor-6000.0.50f1-mono-armv7.apk
+    donor-6000.0.61f1-il2cpp-arm64.apk donor-6000.0.61f1-mono-armv7.apk)
 for apk in "${donor_names[@]}"; do
     if [ ! -s "$donors/$apk" ]; then
         printf 'Missing donor: %s\n' "$donors/$apk" >&2
@@ -184,7 +186,16 @@ awk '
         if ($0 == "done") skipping_archives=0
         next
     }
+    # player.unity in port.toml is the player for 1.0.
+    /^PV=/ {
+        print
+        print "[ \"$V\" != 6000.0.61f1 ] || PV=$V    # Silksong 1.1"
+        player++
+        next
+    }
     /^touch "\$GAMEDIR\/\$READY"/ {
+        # Game code from an earlier setup can be from the other game version. The launcher makes it again.
+        print "rm -rf \"$GAMEDIR/.silksong-alpha4\" \"$GAMEDIR/managed-alpha3\" \"$GAMEDIR/data/external/il2cpp\""
         print "touch \"$GAMEDIR/.silksong-full-map-atlas\" || nowrite \"the map atlas mark\""
         seen++
     }
@@ -194,7 +205,7 @@ awk '
         next
     }
     { print }
-    END { if (source_cleanup != 1 || parent_cleanup != 1 || archive_cleanup != 1 || skipping_archives || seen != 1 || converted != 1 || cleanup != 1 || budget != 1 || stream != 1 || headers != 2 || freecheck != 1 || roomcheck != 1 || unpackretry != 1 || unpackcheck == "") exit 1 }
+    END { if (player != 1 || source_cleanup != 1 || parent_cleanup != 1 || archive_cleanup != 1 || skipping_archives || seen != 1 || converted != 1 || cleanup != 1 || budget != 1 || stream != 1 || headers != 2 || freecheck != 1 || roomcheck != 1 || unpackretry != 1 || unpackcheck == "") exit 1 }
 ' "$patchscript" > "$patchscript.new"
 mv -- "$patchscript.new" "$patchscript"
 bash -n "$launcher"
@@ -290,6 +301,8 @@ verify_donor() {
 }
 verify_donor "${donor_names[0]}" lib/arm64-v8a/libunity.so lib/arm64-v8a/libmain.so
 verify_donor "${donor_names[1]}" assets/bin/Data/Managed/UnityEngine.CoreModule.dll
+verify_donor "${donor_names[2]}" lib/arm64-v8a/libunity.so lib/arm64-v8a/libmain.so
+verify_donor "${donor_names[3]}" assets/bin/Data/Managed/UnityEngine.CoreModule.dll
 apk_count=$(grep -Eic '\.apk$' <<< "$entries")
 if [ "$apk_count" -ne "${#donor_names[@]}" ]; then
     printf 'Package contains unexpected APKs.\n' >&2

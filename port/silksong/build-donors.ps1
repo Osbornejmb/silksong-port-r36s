@@ -1,11 +1,13 @@
 param(
-    [string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.0.50f1\Editor\Unity.exe",
+    # 6000.0.50f1 for Silksong 1.0, 6000.0.61f1 for Silksong 1.1
+    [string]$Version = '6000.0.50f1',
+    [string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\$Version\Editor\Unity.exe",
     [string]$OutputDirectory = "$env:LOCALAPPDATA\SilksongPort\donors"
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) {
-    throw "Unity 6000.0.50f1 was not found at $Editor"
+    throw "Unity $Version was not found at $Editor"
 }
 $editorDirectory = Split-Path -Parent $Editor
 $android = Join-Path $editorDirectory 'Data\PlaybackEngines\AndroidPlayer'
@@ -25,8 +27,8 @@ if ($foreignAdb) { throw 'Close the other Android SDK adb session before running
 $source = Join-Path $PSScriptRoot '../../silksong-research/portmaster-unity/tools/donor/Assets'
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("silksong-unity-" + [guid]::NewGuid().ToString('N'))
 $profiles = @(
-    @{ Method = 'MonoArmv7'; Abi = 'armeabi-v7a'; Name = 'donor-6000.0.50f1-mono-armv7.apk'; Library = 'libmonobdwgc-2.0.so' },
-    @{ Method = 'Il2cppArm64'; Abi = 'arm64-v8a'; Name = 'donor-6000.0.50f1-il2cpp-arm64.apk'; Library = 'libil2cpp.so' }
+    @{ Method = 'MonoArmv7'; Abi = 'armeabi-v7a'; Name = "donor-$Version-mono-armv7.apk"; Library = 'libmonobdwgc-2.0.so' },
+    @{ Method = 'Il2cppArm64'; Abi = 'arm64-v8a'; Name = "donor-$Version-il2cpp-arm64.apk"; Library = 'libil2cpp.so' }
 )
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 foreach ($profile in $profiles) {

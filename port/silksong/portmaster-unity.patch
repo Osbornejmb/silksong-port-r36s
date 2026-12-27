@@ -15,7 +15,7 @@ diff --git a/setup-rs/crates/androiddata/src/pack.rs b/setup-rs/crates/androidda
 index 06b878e1..7260c02b 100644
 --- a/setup-rs/crates/androiddata/src/pack.rs
 +++ b/setup-rs/crates/androiddata/src/pack.rs
-@@ -424,6 +424,54 @@ fn check_space(
+@@ -424,6 +424,58 @@ fn check_space(
      Ok(())
  }
 
@@ -23,6 +23,10 @@ index 06b878e1..7260c02b 100644
 +// these six startup files even though their object tables fit the same metadata layout.
 +fn silksong_startup_metadata(ctx: &mut Ctx, root: &str) -> Result<(), Stop> {
 +    if !ctx.args.mono64 || ctx.args.package.as_deref() != Some("com.pmunity.silksong") {
++        return Ok(());
++    }
++    // Silksong 1.1 is made with a public Unity version, the same as its donor.
++    if ctx.unity.to_string() == "6000.0.61f1" {
 +        return Ok(());
 +    }
 +    const SOURCE: &[u8] = b"6000.0.50f1-uum-100966-branch1";
@@ -70,7 +74,7 @@ index 06b878e1..7260c02b 100644
  pub fn pack(ctx: &mut Ctx, survey: &Survey) -> Result<Json, Stop> {
      let out = ctx.args.out.clone();
      let zdir = paths::abspath(
-@@ -434,6 +482,7 @@ pub fn pack(ctx: &mut Ctx, survey: &Survey) -> Result<Json, Stop> {
+@@ -434,6 +486,7 @@ pub fn pack(ctx: &mut Ctx, survey: &Survey) -> Result<Json, Stop> {
      );
      fs::create_dir_all(&zdir)?;
      let root = py::join(&out, &ctx.name);

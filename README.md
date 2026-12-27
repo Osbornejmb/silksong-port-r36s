@@ -1,6 +1,6 @@
 # Hollow Knight: Silksong on R36S
 
-An unofficial Silksong port for the R36S. Use your own GOG Linux copy (build `1.0.29315`) or Steam Linux game files (build `22479045`).
+An unofficial Silksong port for the R36S. Use your own Linux copy of Silksong 1.0 or 1.1 (Sea of Sorrow), from Steam or GOG.
 
 [Download alpha.8](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.8/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.8)
 
@@ -21,6 +21,23 @@ The first launch converts the game on the handheld. The earlier setup took about
 Setup may use up extracted game files in `gamedata/`. Original archives and installers are kept, along with unrelated files beside the game. Remove the installer yourself after setup if you need the space. There is no `keep_installers` option.
 
 **Select + Start** quits the game.
+
+### Get the Linux files from Steam
+
+Open the Steam console (`steam://open/console`) and run one of these. Steam prints the folder it downloads to. Copy everything in it to `ports/silksong/gamedata/`.
+
+| Game version | Command |
+|---|---|
+| 1.1 (Sea of Sorrow) | `download_depot 1030300 1030303` |
+| 1.0 | `download_depot 1030300 1030303 7921642076658611197` |
+
+### Move from 1.0 to 1.1
+
+This is a new setup that keeps your saves. A save that was used in 1.1 does not work in 1.0 any more, so keep a copy.
+
+1. Copy `ports/silksong/data/` to a safe place outside the card.
+2. In `ports/silksong/`, delete everything except `data/`.
+3. Follow the fresh install above with the 1.1 files.
 
 ## Upgrade or recover
 
@@ -48,7 +65,7 @@ The setup animation covers preparation, save backups, map updates and speed patc
 | What happens | What to do |
 |---|---|
 | Setup asks for the game files | Check that the installer or the game folder is inside `ports/silksong/gamedata/`. |
-| Setup says the copy was built with another Unity version | The port only works with the two builds listed at the top. |
+| Setup says the copy was built with another Unity version | The port only works with Silksong 1.0 and 1.1 for Linux. |
 | Setup says there is not enough space | Free up space on the card and open the game again. |
 | Existing-save update says `flock` is required | Use a firmware with `flock` available before updating. Keep your separate `data/` backup. |
 | Setup files are missing | Extract the release ZIP into `ports/` again. Your saves and converted files stay. |
@@ -94,7 +111,7 @@ git -C "$PATCHED_PMU" submodule update --init --recursive
 git -C "$PATCHED_PMU" apply "$PWD/port/silksong/portmaster-unity.patch"
 ```
 
-Use a locally patched PortMaster Unity checkout and the [local donor build instructions](DONOR.md). The build needs Bash, Python 3, .NET, unzip, the two donor APKs, matching Unity managed references and the ARM64 letterbox host. The map helper compiles against those references. The speed helper compiles against the game's own code, taken from `ports/silksong/managed-alpha4/` of an installed copy. None of the game's code goes into the ZIP. The packaging script checks its generated setup transformations and verifies the ZIP.
+Use a locally patched PortMaster Unity checkout and the [local donor build instructions](DONOR.md). The build needs Bash, Python 3, .NET, unzip, the four donor APKs, matching Unity managed references and the ARM64 letterbox host. The map helper compiles against those references. The speed helper compiles against the game's own code, taken from `ports/silksong/managed-alpha4/` of an installed copy. None of the game's code goes into the ZIP. The packaging script checks its generated setup transformations and verifies the ZIP.
 
 ```bash
 export SILKSONG_UNITY_MANAGED="$UNITY_MANAGED"
