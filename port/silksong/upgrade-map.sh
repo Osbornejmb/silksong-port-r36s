@@ -66,7 +66,7 @@ silksong_prepare_map_atlas() (
     "$pmu" convert "$input" --config "$GAMEDIR/setup/convert.json" --steps textures \
         --only 'hornet_map[.]spriteatlas[.]bundle$' --set textures.quality=medium \
         --set 'textures.exact_names=' \
-        --set 'textures.sharp_names=^sactx-0-4096x4096-BC7-Hornet_Map-52145ae4$' \
+        --set 'textures.sharp_names=^sactx-0-4096x4096-BC7-Hornet_Map-(52145ae4|ddb443a8)$' \
         --set 'textures.sharp_block=[6,6]' || exit 1
     # A missing or skipped conversion must never replace the installed atlas.
     [ -s "$input/$relative" ] && ! cmp -s "$input/$relative" "$data/$relative" || exit 1
