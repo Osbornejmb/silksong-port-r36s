@@ -8,6 +8,16 @@ The port uses the mono-arm64 route. Two APKs are needed for each game version, o
 4. Switch the scripting backend to **IL2CPP** and select **ARM64** as the only architecture. Build `donor-6000.0.50f1-il2cpp-arm64.apk`.
 5. Keep the APKs outside the source checkout. Pass their directory to `package-first-launch.sh` to include them in the installer ZIP. The packager places them in `ports/silksong/donor/`. The game files are supplied separately.
 
+On Windows, you can build both profiles automatically from the PortMaster Unity checkout described in the README. Run these commands from the port repository root, replacing the example path with your checkout path.
+
+```powershell
+$PortMasterUnity = 'C:\path\to\portmaster-unity'
+.\port\silksong\build-donors.ps1 -PortMasterUnity $PortMasterUnity -Version 6000.0.50f1
+.\port\silksong\build-donors.ps1 -PortMasterUnity $PortMasterUnity -Version 6000.0.61f1
+```
+
+The script defaults to Unity Hub's standard editor location. If your editor is elsewhere, pass its executable path with `-Editor`. The APKs are written to `%LOCALAPPDATA%\SilksongPort\donors` by default.
+
 On a Linux or macOS development host, the upstream [donor builder](https://github.com/wild1walker/portmaster-unity/tree/0562d07184674ef83a27f80892ff1ce8f6aba992/tools/donor) can build the same two profiles from your local editor. Run `tools/donor/build.sh <editor> MonoArmv7 <private-output-dir>` and repeat with `Il2cppArm64`. Set `SDK`, `NDK`, and `JDK` to the matching Android support module paths first.
 
 Silksong 1.0 identifies itself as `6000.0.50f1-uum-100966-branch1`, and 1.1 as `6000.0.61f1`. The port lists both in `game.unity_versions`. `player.unity` is the player for 1.0, and the setup switches to `6000.0.61f1` when it finds 1.1. Use the locally patched Rust converter to generate the launcher. The APKs remain candidates until their player loads this game build in a rehearsal. Do not rename the APK or rewrite the game version to bypass those checks.
