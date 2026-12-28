@@ -1,4 +1,6 @@
 param(
+    [Parameter(Mandatory = $true)]
+    [string]$PortMasterUnity,
     # 6000.0.50f1 for Silksong 1.0, 6000.0.61f1 for Silksong 1.1
     [string]$Version = '6000.0.50f1',
     [string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\$Version\Editor\Unity.exe",
@@ -6,6 +8,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$source = Join-Path $PortMasterUnity 'tools/donor/Assets'
+foreach ($folder in 'Editor', 'Scripts') {
+    $path = Join-Path $source $folder
+    if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+        throw "Donor assets are missing at $path. Set -PortMasterUnity to the PortMaster Unity checkout directory."
+    }
+}
 if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) {
     throw "Unity $Version was not found at $Editor"
 }
@@ -24,7 +33,6 @@ $foreignAdb = Get-Process adb -ErrorAction SilentlyContinue | Where-Object {
 }
 if ($foreignAdb) { throw 'Close the other Android SDK adb session before running Unity.' }
 
-$source = Join-Path $PSScriptRoot '../../silksong-research/portmaster-unity/tools/donor/Assets'
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("silksong-unity-" + [guid]::NewGuid().ToString('N'))
 $profiles = @(
     @{ Method = 'MonoArmv7'; Abi = 'armeabi-v7a'; Name = "donor-$Version-mono-armv7.apk"; Library = 'libmonobdwgc-2.0.so' },
