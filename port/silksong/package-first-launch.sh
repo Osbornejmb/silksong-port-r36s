@@ -155,15 +155,6 @@ awk '
         sub(/\|\| continue/, ">/dev/null || continue")
         headers++
     }
-    # The configured budget includes the game data already unpacked on the card.
-    # Subtract it at conversion time, as the upstream default estimate does.
-    $0 == "  [ \"$SETUP_SPACE_MB\" -gt 0 ] && need=$SETUP_SPACE_MB" {
-        print "  if [ \"$SETUP_SPACE_MB\" -gt 0 ]; then"
-        print "    need=$((SETUP_SPACE_MB - have)); [ \"$need\" -lt 500 ] && need=500"
-        print "  fi"
-        budget++
-        next
-    }
     /^  pm_convert "\$D" --config/ {
         print "  source \"$S/upgrade-map.sh\" || fail \"Map setup is missing.\""
         print "  if [ ! -s \"$W/map-atlas.bundle\" ]; then"
@@ -205,7 +196,7 @@ awk '
         next
     }
     { print }
-    END { if (player != 1 || source_cleanup != 1 || parent_cleanup != 1 || archive_cleanup != 1 || skipping_archives || seen != 1 || converted != 1 || cleanup != 1 || budget != 1 || stream != 1 || headers != 2 || freecheck != 1 || roomcheck != 1 || unpackretry != 1 || unpackcheck == "") exit 1 }
+    END { if (player != 1 || source_cleanup != 1 || parent_cleanup != 1 || archive_cleanup != 1 || skipping_archives || seen != 1 || converted != 1 || cleanup != 1 || stream != 1 || headers != 2 || freecheck != 1 || roomcheck != 1 || unpackretry != 1 || unpackcheck == "") exit 1 }
 ' "$patchscript" > "$patchscript.new"
 mv -- "$patchscript.new" "$patchscript"
 bash -n "$launcher"
