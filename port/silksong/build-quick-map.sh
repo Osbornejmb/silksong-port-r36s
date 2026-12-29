@@ -18,6 +18,8 @@ cat > "$work/SilksongQuickMap.csproj" <<'EOF'
     <LangVersion>9.0</LangVersion>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
     <NoStdLib>true</NoStdLib>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="netstandard"><HintPath>$(UnityRef)/netstandard.dll</HintPath><Private>false</Private></Reference>
