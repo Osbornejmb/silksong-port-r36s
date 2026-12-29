@@ -75,14 +75,14 @@ test -s "$asmpatch_bin"
 
 # AARCH64_CC can be several words, such as "zig cc -target aarch64-linux-gnu.2.28".
 read -r -a aarch64_cc <<< "${AARCH64_CC:-aarch64-linux-gnu-gcc}"
-"${aarch64_cc[@]}" -O2 -Wall -shared -fPIC -Wl,-soname,pace.so -o "$stage/pace.so" "$source_dir/pace.c" -ldl
+"${aarch64_cc[@]}" -O2 -g0 -Wall -shared -fPIC -Wl,-soname,pace.so -o "$stage/pace.so" "$source_dir/pace.c" -ldl
 # ua_host needs glibc 2.30. A pace.so that needs a newer one would stop the game on an older system.
 if grep -aEq 'GLIBC_2\.(3[1-9]|[4-9][0-9])' "$stage/pace.so"; then
     printf 'pace.so needs a newer glibc than the game. Build it for glibc 2.30 or older (AARCH64_CC).\n' >&2
     exit 1
 fi
 test -s "${SILKSONG_LETTERBOX_HOST:-}"
-"${aarch64_cc[@]}" -O2 -Wall -Wextra -o "$stage/loading-screen" "$source_dir/loading-screen.c" -ldl -lm
+"${aarch64_cc[@]}" -O2 -g0 -Wall -Wextra -o "$stage/loading-screen" "$source_dir/loading-screen.c" -ldl -lm
 if grep -aEq 'GLIBC_2\.(3[1-9]|[4-9][0-9])' "$stage/loading-screen"; then
     printf 'loading-screen needs glibc 2.30 or older.\n' >&2
     exit 1
@@ -249,7 +249,8 @@ For setup problems, include patchlog.txt from ports/silksong/. For game
 problems, include log.txt from the same folder.
 
 On R36S, Graphics Level defaults to Low. Original, Light and Low keep
-backgrounds rendering every frame. Stable 30 FPS still needs device testing.
+backgrounds rendering every frame. The quick map fits the visible room art
+within the screen margins, including the Sea of Sorrow island maps.
 """
         out.writestr(entry, data)
 updated.replace(archive)

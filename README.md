@@ -1,16 +1,14 @@
 # Hollow Knight: Silksong on R36S
 
-An unofficial Silksong port for the R36S. Use your own Linux copy of Silksong from Steam or GOG. The published alpha.8 supports 1.0. The upcoming alpha.9 adds 1.1 (Sea of Sorrow).
+An unofficial Silksong port for the R36S. Alpha.9 supports Linux Silksong 1.0 and 1.1 (Sea of Sorrow) from Steam or GOG. Use your own copy of the game.
 
-[Download alpha.8](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.8/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.8)
+[Download alpha.9](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.9/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.9)
 
-## Alpha.9 development update
-
-Alpha.9 is in testing. Alpha.8 is the latest public download.
+## What changed in alpha.9
 
 - **Silksong 1.1 support.** One ZIP detects 1.0 or 1.1 and selects the matching Unity player. The converter keeps the base and Sea of Sorrow map textures sharp. The Windows donor builder accepts a local PortMaster Unity checkout.
 - **Animated patcher.** The animated screen still shows setup, save backup, map update, and speed-patch progress. If setup stops, it switches to PortMaster's message screen so the full error is visible.
-- **Conversion and startup.** Fixed Windows line endings that broke video shader packing. Threaded presentation is restored for the centered R36S picture, with one synchronous retry if the display thread fails to start.
+- **Conversion and startup.** Fixed video shader packing on Windows and corrected the setup free-space estimate. Threaded presentation is restored for the centered R36S picture, with one synchronous retry if the display thread fails to start.
 - **R36S memory and frame pacing.** The contact-memory fix can run with frame pacing disabled. The port detects Unity 1.1's built-in contact cleanup, checks physical memory at room changes, and limits JIT warm-up to startup. A shader cache, a faster buffer upload path, and less SD logging reduce avoidable work. Low remains the default.
 - **Quick map and backgrounds.** The quick map fits active room art within the screen margins. Clambite Cove was recentered and Sharpshoal Reef enlarged. Backgrounds redraw while the camera moves to avoid visible jumps.
 
@@ -40,16 +38,16 @@ Open the Steam console (`steam://open/console`) and run one of these. Steam prin
 
 | Game version | Command |
 |---|---|
-| 1.1 (Sea of Sorrow, alpha.9) | `download_depot 1030300 1030303` |
+| 1.1 (Sea of Sorrow) | `download_depot 1030300 1030303` |
 | 1.0 | `download_depot 1030300 1030303 7921642076658611197` |
 
-### Move from 1.0 to 1.1 (alpha.9)
+### Move from 1.0 to 1.1
 
 This is a new setup that keeps your saves. A save that was used in 1.1 does not work in 1.0 any more, so keep a copy.
 
 1. Copy `ports/silksong/data/` to a safe place outside the card.
 2. In `ports/silksong/`, delete everything except `data/`.
-3. Follow the fresh install above with the 1.1 files.
+3. Extract the alpha.9 ZIP into `ports/`, then follow the fresh-install instructions with your 1.1 files.
 
 ## Upgrade or recover
 
@@ -61,13 +59,13 @@ The port copies existing saves to `ports/silksong/save-backup/` before applying 
 
 To restore a copy, close the game, back up your current `data/` folder, then copy the backup's `default` folder into `ports/silksong/data/external/`.
 
-If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.3/silksong.zip) and unzip it into the card’s `ports/` folder. Choose **Replace** if asked and keep the existing `silksong` folder. Open the game from the Ports menu. Once it reaches the title screen, quit and follow the alpha.8 steps below as an alpha.3 user.
+If you’re on **alpha.2**, [download alpha.3](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.3/silksong.zip) and unzip it into the card’s `ports/` folder. Choose **Replace** if asked and keep the existing `silksong` folder. Open the game from the Ports menu. Once it reaches the title screen, quit and follow the alpha.9 steps below as an alpha.3 user.
 
-### Install alpha.8
+### Install alpha.9
 
 1. Back up `ports/silksong/data/` before updating.
-2. Download [alpha.8](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.8/silksong.zip) and extract it into `ports/`. Choose Replace if asked and keep the existing `silksong` folder.
-3. From alpha.3, keep the original GOG installer or extracted game files in `ports/silksong/gamedata/` for the map update. From alpha.4 through alpha.7, reuse the existing converted files.
+2. Download [alpha.9](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.9/silksong.zip) and extract it into `ports/`. Choose Replace if asked and keep the existing `silksong` folder.
+3. From alpha.3, keep the original GOG installer or extracted game files in `ports/silksong/gamedata/` for the map update. From alpha.4 through alpha.8, reuse your existing converted files when keeping the same game version.
 4. Launch **Hollow Knight - Silksong**, let preparation finish and check that your save loads.
 
 The setup animation covers preparation, save backups, map updates and speed patching. If SDL cannot start, PortMaster's message screen is used instead.
@@ -77,7 +75,7 @@ The setup animation covers preparation, save backups, map updates and speed patc
 | What happens | What to do |
 |---|---|
 | Setup asks for the game files | Check that the installer or the game folder is inside `ports/silksong/gamedata/`. |
-| Setup says the copy was built with another Unity version | Use Linux Silksong 1.0 with the published alpha.8. Linux Silksong 1.1 requires the upcoming alpha.9. |
+| Setup says the copy was built with another Unity version | Use a supported Linux copy of Silksong 1.0 or 1.1. Check that the port ZIP is alpha.9. |
 | Setup says there is not enough space | Free up space on the card and open the game again. |
 | Existing-save update says `flock` is required | Use a firmware with `flock` available before updating. Keep your separate `data/` backup. |
 | Setup files are missing | Extract the release ZIP into `ports/` again. Your saves and converted files stay. |
@@ -111,7 +109,7 @@ Low is the default. Original, Light and Low keep the background camera running e
 | Low | 352x220, less glow and fewer particles |
 | Potato | 256x160, no far background |
 
-Stable 30 FPS and glitch-free rendering still need verification on the R36S.
+Frame rates vary with the room and graphics level.
 
 ## Build
 
