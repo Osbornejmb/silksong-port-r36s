@@ -1,8 +1,20 @@
 # Hollow Knight: Silksong on R36S
 
-An unofficial Silksong port for the R36S. Use your own Linux copy of Silksong 1.0 or 1.1 (Sea of Sorrow), from Steam or GOG.
+An unofficial Silksong port for the R36S. Use your own Linux copy of Silksong from Steam or GOG. The published alpha.8 supports 1.0. The upcoming alpha.9 adds 1.1 (Sea of Sorrow).
 
 [Download alpha.8](https://github.com/Osbornejmb/silksong-port-r36s/releases/download/v0.1.0-alpha.8/silksong.zip) · [Release notes](https://github.com/Osbornejmb/silksong-port-r36s/releases/tag/v0.1.0-alpha.8)
+
+## Alpha.9 development update
+
+Alpha.9 is in testing. Alpha.8 is the latest public download.
+
+- **Silksong 1.1 support.** One ZIP detects 1.0 or 1.1 and selects the matching Unity player. The converter keeps the base and Sea of Sorrow map textures sharp. The Windows donor builder accepts a local PortMaster Unity checkout.
+- **Animated patcher.** The animated screen still shows setup, save backup, map update, and speed-patch progress. If setup stops, it switches to PortMaster's message screen so the full error is visible.
+- **Conversion and startup.** Fixed Windows line endings that broke video shader packing. Threaded presentation is restored for the centered R36S picture, with one synchronous retry if the display thread fails to start.
+- **R36S memory and frame pacing.** The contact-memory fix can run with frame pacing disabled. The port detects Unity 1.1's built-in contact cleanup, checks physical memory at room changes, and limits JIT warm-up to startup. A shader cache, a faster buffer upload path, and less SD logging reduce avoidable work. Low remains the default.
+- **Quick map and backgrounds.** The quick map fits active room art within the screen margins. Clambite Cove was recentered and Sharpshoal Reef enlarged. Backgrounds redraw while the camera moves to avoid visible jumps.
+
+In a 170-second Dark Lace run on an R36S, Silksong 1.1 averaged **29.0 FPS on Low**, with three frames of at least 250 ms.
 
 ## Handhelds reported tested
 
@@ -10,7 +22,7 @@ An unofficial Silksong port for the R36S. Use your own Linux copy of Silksong 1.
 - **Miyoo Flip** (spruceOS 4.6.0)
 - **RG353V** (64-bit dArkOS)
 
-These reports cover earlier builds. The current alpha.8 setup and updated ZIP still need a fresh R36S device test.
+The compatibility reports above cover earlier builds. The alpha.9 hardware result above is from the R36S.
 
 ## Fresh install
 
@@ -28,10 +40,10 @@ Open the Steam console (`steam://open/console`) and run one of these. Steam prin
 
 | Game version | Command |
 |---|---|
-| 1.1 (Sea of Sorrow) | `download_depot 1030300 1030303` |
+| 1.1 (Sea of Sorrow, alpha.9) | `download_depot 1030300 1030303` |
 | 1.0 | `download_depot 1030300 1030303 7921642076658611197` |
 
-### Move from 1.0 to 1.1
+### Move from 1.0 to 1.1 (alpha.9)
 
 This is a new setup that keeps your saves. A save that was used in 1.1 does not work in 1.0 any more, so keep a copy.
 
@@ -65,7 +77,7 @@ The setup animation covers preparation, save backups, map updates and speed patc
 | What happens | What to do |
 |---|---|
 | Setup asks for the game files | Check that the installer or the game folder is inside `ports/silksong/gamedata/`. |
-| Setup says the copy was built with another Unity version | The port only works with Silksong 1.0 and 1.1 for Linux. |
+| Setup says the copy was built with another Unity version | Use Linux Silksong 1.0 with the published alpha.8. Linux Silksong 1.1 requires the upcoming alpha.9. |
 | Setup says there is not enough space | Free up space on the card and open the game again. |
 | Existing-save update says `flock` is required | Use a firmware with `flock` available before updating. Keep your separate `data/` backup. |
 | Setup files are missing | Extract the release ZIP into `ports/` again. Your saves and converted files stay. |
@@ -80,6 +92,7 @@ If that does not help, open an issue with your handheld, its system version and 
 Edit `ports/silksong/port.env` with a text editor. Extracting a new release puts the original file back.
 
 - `UA_PACE=2` shows every picture for two refreshes of the screen, which is an even 30 pictures a second. It also fixes a memory leak. `1` keeps only the leak fix. `0` turns both off. On the R36S, change `SILKSONG_R36S_PACE` instead. It is `1` there, because pacing makes that handheld slower.
+- In alpha.9 on R36S, the default JIT warmer stops when a save or new game starts loading, or after 25 seconds. Mono still compiles game code on first use. An explicit `UA_JIT_WARM` setting overrides the port's default policy.
 - `UA_AUDIO_RATE=24000` mixes the sound at half the rate, which leaves more power for the picture. Very high sounds are a little duller. Remove the line for full quality.
 - `ASMPATCH_HK_TEXT=1.25` is the text size. A higher number makes text bigger.
 - `SILKSONG_SPEED=1` uses a copy of the game's code with less loading and fewer freezes. `0` uses the normal one. If disabled during an update, extract the port ZIP again and set it to `1` before launching to prepare the faster copy.
@@ -116,7 +129,8 @@ Use a locally patched PortMaster Unity checkout and the [local donor build instr
 ```bash
 export SILKSONG_UNITY_MANAGED="$UNITY_MANAGED"
 export SILKSONG_GAME_MANAGED="$MANAGED_ALPHA4_OF_AN_INSTALLED_COPY"
-export SILKSONG_LETTERBOX_HOST="$LOCAL_ARM64_HOST"
+bash "$PATCHED_PMU/runtime/build.sh"
+export SILKSONG_LETTERBOX_HOST="$PATCHED_PMU/runtime/host/out/arm64/ua_host"
 bash port/silksong/package-first-launch.sh "$PATCHED_PMU" "$LOCAL_DONORS" "$BUILD_OUTPUT"
 ```
 

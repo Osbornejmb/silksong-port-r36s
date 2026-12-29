@@ -250,6 +250,8 @@ export UA_MONO64_MANAGED="$GAMEDIR/managed-alpha4"
 case "${DEVICE_NAME:-}" in
   R36S*|R36s*|r36s*)
     export SILKSONG_R36S=1
+    # Keep periodic FPS and hitch totals without taking per-frame process snapshots.
+    export UA_HITCH_CAUSES="${UA_HITCH_CAUSES:-0}"
     export UA_PACE="${SILKSONG_R36S_PACE:-0}" ;;
   *) export SILKSONG_R36S=0 ;;
 esac
@@ -302,10 +304,24 @@ fi
 # environment wins, an empty value turns one off): the methods a run compiled, compiled at the next launch
 # over the title and the first load; dynamic geometry in ranges of one buffer; Unity's GLES buffer pool in
 # O(1) lists (its own player versions); the main thread waiting for the last present at its frame's end
-[ -n "${UA_JIT_WARM+x}" ] || export UA_JIT_WARM=1
+if [ -z "${UA_JIT_WARM+x}" ]; then
+  export UA_JIT_WARM=1
+  if [ "$SILKSONG_R36S" = 1 ]; then
+    export UA_JIT_WARM_STARTUP_SEC="${UA_JIT_WARM_STARTUP_SEC:-25}"
+    export UA_JIT_WARM_MS="${UA_JIT_WARM_MS:-2}"
+  fi
+fi
 [ -n "${UA_GL_ARENA+x}" ] || export UA_GL_ARENA=1
 [ -n "${UA_GLES_POOL+x}" ] || export UA_GLES_POOL=1
 [ -n "${UA_PRESENT_SYNC+x}" ] || export UA_PRESENT_SYNC=end
+if [ "$SILKSONG_R36S" = 1 ]; then
+  # Avoid driver uploads when the arena has already fenced off the old reads.
+  [ -n "${UA_GL_ARENA_SUBDATA+x}" ] || export UA_GL_ARENA_SUBDATA=1
+  # Reuse the driver's linked binaries with source fallback on a cache miss.
+  [ -n "${UA_GL_PROGCACHE+x}" ] || export UA_GL_PROGCACHE=1
+  [ -n "${UA_GL_PROGCACHE_MB+x}" ] || export UA_GL_PROGCACHE_MB=32
+  [ -n "${UA_GL_PROGCACHE_QUEUE+x}" ] || export UA_GL_PROGCACHE_QUEUE=1048576
+fi
 # memory settings that suit the game, only while it runs (SILKSONG_MEMORY=0 in port.env: none of this)
 if [ -r "$GAMEDIR/memory.sh" ]; then
   if ! command -v flock >/dev/null 2>&1; then
@@ -321,7 +337,9 @@ if [ -r "$GAMEDIR/memory.sh" ]; then
     fi
     if [ "${SILKSONG_MEMORY:-1}" != 0 ]; then
       trap '$ESUDO sh "$GAMEDIR/memory.sh" stop; pmhwdec_restore; pm_message_end' EXIT
-      $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" sh "$GAMEDIR/memory.sh" start
+      $ESUDO env SILKSONG_ZRAM_WRAPPED="${SILKSONG_ZRAM_WRAPPED:-0}" \
+        SILKSONG_R36S="$SILKSONG_R36S" \
+        SILKSONG_SD_READ_AHEAD_KB="${SILKSONG_SD_READ_AHEAD_KB:-32}" sh "$GAMEDIR/memory.sh" start
       # Unity's memory in blocks of 256 KB instead of 1 MB: more of them become empty and go back to the system
       if [ -z "${UA_BOOT_CONFIG+x}" ]; then
         UA_BOOT_CONFIG=
@@ -345,12 +363,24 @@ fi
 chmod +x "$GAMEDIR/ua_host"
 [ -f "$GAMEDIR/pmhwdec/pmhwdec-cedard" ] && chmod +x "$GAMEDIR/pmhwdec/pmhwdec-cedard"   # libpmhwdec's Allwinner decoder, where the port ships it
 
-$GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" 8>&- &   # exit hotkey only
+# The exit helper prints per-button traces. Sequential writes from it and Unity
+# contend for the SD-backed game log during combat.
+if [ "$SILKSONG_R36S" = 1 ] && [ "${SILKSONG_INPUT_LOG:-0}" = 0 ]; then
+  $GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" 8>&- >/dev/null 2>&1 &
+else
+  $GPTOKEYB2 "ua_host" -c "$GAMEDIR/silksong.ini" 8>&- &
+fi
 pm_platform_helper "$GAMEDIR/ua_host"
 
 # pace.so shows every picture for UA_PACE refreshes of the screen: 2 is 30 pictures a second, evenly spaced. It needs
 # the game itself to be free to run faster. It also fixes a memory leak in Unity. UA_PACE=1: only the leak fix, and the
 # frame rate stays the game's own. UA_PACE=0 in port.env: none of this.
+run_silksong_host() (
+  if [ "${UA_PACE:-2}" != 0 ] && [ -r "$GAMEDIR/pace.so" ]; then
+    export LD_PRELOAD="$GAMEDIR/pace.so"
+  fi
+  exec ./ua_host "$GAMEDIR"
+)
 if [ "${UA_PACE:-2}" != 0 ] && [ -r "$GAMEDIR/pace.so" ]; then
   export UA_PACE="${UA_PACE:-2}"
   if [ "$UA_PACE" != 1 ]; then
@@ -358,10 +388,16 @@ if [ "${UA_PACE:-2}" != 0 ] && [ -r "$GAMEDIR/pace.so" ]; then
     # one job thread leaves the other cores to the game
     [ -n "${UA_UNITY_ARGS+x}" ] || export UA_UNITY_ARGS="-job-worker-count 1"
   fi
-  LD_PRELOAD="$GAMEDIR/pace.so" ./ua_host "$GAMEDIR"
-else
-  ./ua_host "$GAMEDIR"
 fi
-echo "game exited ($?)"
+game_status=0
+run_silksong_host || game_status=$?
+# The host returns 79 when the present thread fails during initialization.
+if [ "$game_status" = 79 ] && [ -n "${UA_PRESENT_THREAD:-}" ] && [ "$UA_PRESENT_THREAD" != 0 ]; then
+  echo "Threaded presentation could not start. Retrying with synchronous presentation."
+  game_status=0
+  UA_PRESENT_THREAD=0 run_silksong_host || game_status=$?
+fi
+echo "game exited ($game_status)"
 
 pm_finish
+exit "$game_status"

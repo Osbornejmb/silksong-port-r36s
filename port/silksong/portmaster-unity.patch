@@ -401,3 +401,317 @@ index 92d4e805..3ea221c5 100644
          assert_eq!(donor("donor-2019.4.8f1-mono-armv7.apk"), Some(("2019.4.8f1", "mono", "armv7")));
          assert!(donor("donor-2019.4.8f1-mono-x86.apk").is_none());
          assert!(ready_marker(".setup_done64") && !ready_marker("setup"));
+diff --git a/setup-rs/crates/androiddata/src/video.rs b/setup-rs/crates/androiddata/src/video.rs
+index 47866ab..621d3ba 100644
+--- a/setup-rs/crates/androiddata/src/video.rs
++++ b/setup-rs/crates/androiddata/src/video.rs
+@@ -38,10 +38,12 @@ pub fn programs(bt709: bool) -> Result<BTreeMap<String, String>, Stop> {
+             "{path}: expected one \"{BT709_OFF}\" per pass"
+         )));
+     }
++    // The embedded shader may have CRLF when built from a Windows checkout.
++    let text = GLSL.replace("\r\n", "\n");
+     let text = if bt709 {
+-        GLSL.replace(BT709_OFF, "const bool UM_BT709 = true;")
++        text.replace(BT709_OFF, "const bool UM_BT709 = true;")
+     } else {
+-        GLSL.to_string()
++        text
+     };
+     // re.finditer(r'^//// pass (\S+)\n(.*?)(?=^//// pass |\Z)', text, re.S | re.M)
+     let starts: Vec<usize> = (0..text.len())
+diff --git a/setup-rs/crates/pkgzip/src/arch.rs b/setup-rs/crates/pkgzip/src/arch.rs
+index 9a5e520..d3cc368 100644
+--- a/setup-rs/crates/pkgzip/src/arch.rs
++++ b/setup-rs/crates/pkgzip/src/arch.rs
+@@ -301,10 +301,19 @@ pub fn check_release(root: &Path) -> Result<Report> {
+             get("PLAYER_ABI")
+         ));
+     }
++    let player_unity = get("PLAYER_UNITY");
++    let player_branch_prefix = format!("{player_unity}-");
+     let mut lines: Vec<String> = Vec::new();
+     // (the il2cpp-arm64 route fetches Unity's IL2CPP tools and player on the handheld: no donor)
+     for v in versions.iter().filter(|_| r.route == "mono-arm64") {
+-        let donor = format!("{port}/donor/donor-{v}-il2cpp-arm64.apk");
++        // A branch-suffixed game version can use its explicitly configured
++        // public player build. Other game versions still need their own donors.
++        let donor_version = if !player_unity.is_empty() && v.starts_with(&player_branch_prefix) {
++            &player_unity
++        } else {
++            v
++        };
++        let donor = format!("{port}/donor/donor-{donor_version}-il2cpp-arm64.apk");
+         if !root.join(&donor).is_file() {
+             missing.push(format!("{donor} (Unity {v}'s arm64 player)"));
+         } else {
+@@ -317,7 +326,7 @@ pub fn check_release(root: &Path) -> Result<Report> {
+             }
+         }
+         {
+-            let mono = format!("{port}/donor/donor-{v}-mono-armv7.apk");
++            let mono = format!("{port}/donor/donor-{donor_version}-mono-armv7.apk");
+             let managed = "assets/bin/Data/Managed/UnityEngine.dll";
+             match Archive::open(&root.join(&mono).to_string_lossy()) {
+                 Ok(z) if z.get(managed).is_some() => {}
+diff --git a/runtime/host/display_sdl.c b/runtime/host/display_sdl.c
+index bbad038..75577f4 100644
+--- a/runtime/host/display_sdl.c
++++ b/runtime/host/display_sdl.c
+@@ -388,17 +388,19 @@ int display_sdl_open(const char *title, egl_host_display *out, int *width, int *
+     }
+     if (pw && tries[t].major >= 3 && glpresent_wanted()) {
+         const char *asp = getenv("UA_ASPECT");
++        const char *bars = getenv("UA_PRESENT_LETTERBOX");
++        int aspect_ok = !(asp && *asp) || (bars && !strcmp(bars, "1"));
+         // (KMSDRM, where it was measured; X11 and Wayland, where display_test.sh checks it: ROCKNIX's
+         // sway, a Mali Wayland driver there; the window's swaps on the present thread as they were
+         // on Unity's render thread, the main thread still pumping the events)
+         int pt_driver = driver && (!strcasecmp(driver, "KMSDRM") || !strcasecmp(driver, "x11") || !strcasecmp(driver, "wayland"));
+-        if (!(asp && *asp) && !pt_driver)
++        if (aspect_ok && !pt_driver)
+             fprintf(stderr, "[display] UA_PRESENT_THREAD: not on SDL's %s driver: off\n", driver ? driver : "?");
+-        if (!(asp && *asp) && pt_driver) {
++        if (aspect_ok && pt_driver) {
+             const char *ex = E.QueryString(dpy, EGL_EXTENSIONS);
+             if (ex && strstr(ex, "EGL_KHR_surfaceless_context")) {
+                 g_pt = 1; g_dpy = dpy; g_cfg = cfg;
+-                glpresent_start(pw, ph, dw, dh, &g_ptw);
++                glpresent_start(pw, ph, dw, dh, letterbox ? lw : dw, letterbox ? lh : dh, &g_ptw);
+             } else fprintf(stderr, "[display] UA_PRESENT_THREAD: no EGL_KHR_surfaceless_context: off\n");
+         }
+     }
+diff --git a/runtime/host/glpresent.c b/runtime/host/glpresent.c
+index 8222c2f..b25a4d6 100644
+--- a/runtime/host/glpresent.c
++++ b/runtime/host/glpresent.c
+@@ -70,6 +70,7 @@ static int g_want;                              // UA_PRESENT_THREAD=1 (the wrap
+ static int g_wrapped;                           // the wrappers are in (UA_PRESENT_THREAD=1 or a turned panel)
+ static int g_sync;                              // glpresent_start_sync: no thread, one frame
+ static int g_rw, g_rh, g_dw, g_dh;              // render and window sizes (glpresent_start)
++static int g_fx, g_fy, g_fw, g_fh;              // destination inside the window
+ static const glpresent_window *g_win;
+
+ // the next layer's functions (what Unity's calls go on to) and the driver's own (the present thread's)
+@@ -91,6 +92,7 @@ static struct {                                 // the driver's, on the present
+     void (*FramebufferTexture2D)(GLenum, GLenum, GLenum, GLuint, GLint);
+     void (*BlitFramebuffer)(GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum);
+     void (*InvalidateFramebuffer)(GLenum, GLsizei, const GLenum *);
++    void (*ClearColor)(float, float, float, float), (*Clear)(GLbitfield);
+     GLsync (*FenceSync)(GLenum, GLbitfield);
+     void (*WaitSync)(GLsync, GLbitfield, GLuint64), (*DeleteSync)(GLsync), (*Flush)(void);
+     void (*ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
+@@ -243,13 +245,20 @@ void glpresent_shot(const char *path)
+     pthread_mutex_unlock(&g_lock);
+ }
+
++static void present_start_failed(const char *reason)
++{
++    fprintf(stderr, "[present] startup failed: %s\n", reason);
++    // The port launcher retries once in a fresh process without the present thread.
++    // Returning on this thread would leave the render thread waiting for a buffer.
++    _Exit(79);
++}
++
+ static void *present_main(void *arg)
+ {
+     (void)arg;
+     pthread_setname_np(pthread_self(), "ua_present");
+     if (g_win->make_current(g_win->user, g_pctx) != 0) {
+-        fprintf(stderr, "[present] the present context could not be made current with the window: frames are not shown\n");
+-        return NULL;
++        present_start_failed("could not bind the window context");
+     }
+     GLuint fbo[SLOTS];
+     D.GenFramebuffers(SLOTS, fbo);
+@@ -272,9 +281,13 @@ static void *present_main(void *arg)
+         if (f) { D.WaitSync(f, 0, GL_TIMEOUT_IGNORED); D.DeleteSync(f); }
+         D.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo[s]);
+         D.InvalidateFramebuffer(GL_DRAW_FRAMEBUFFER, 3, all);    // (the whole window is drawn: nothing of it loaded)
+-        // (the same size: a plain copy, every pixel as Unity drew it)
+-        D.BlitFramebuffer(0, 0, g_rw, g_rh, 0, 0, g_dw, g_dh, GL_COLOR_BUFFER_BIT,
+-                          g_rw == g_dw && g_rh == g_dh ? GL_NEAREST : GL_LINEAR);
++        if (g_fw != g_dw || g_fh != g_dh) {
++            // The present thread owns this context; Unity's GL clear state is separate.
++            D.ClearColor(0, 0, 0, 1);
++            D.Clear(GL_COLOR_BUFFER_BIT);
++        }
++        D.BlitFramebuffer(0, 0, g_rw, g_rh, g_fx, g_fy, g_fx + g_fw, g_fy + g_fh,
++                          GL_COLOR_BUFFER_BIT, g_rw == g_fw && g_rh == g_fh ? GL_NEAREST : GL_LINEAR);
+         if (g_shot[0] && D.ReadPixels) window_shot(fbo[s]);
+         GLsync rd = D.FenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+         D.Flush();
+@@ -294,11 +307,14 @@ int glpresent_wanted(void) { return g_want; }
+ // UA_PRESENT_THREAD=full: the present thread also where Unity's window is the window's own size (no render size)
+ int glpresent_full(void) { const char *e = getenv("UA_PRESENT_THREAD"); return g_want && e && !strcmp(e, "full"); }
+
+-void glpresent_start(int rw, int rh, int dw, int dh, const glpresent_window *w)
++void glpresent_start(int rw, int rh, int dw, int dh, int fw, int fh, const glpresent_window *w)
+ {
+     g_rw = rw; g_rh = rh; g_dw = dw; g_dh = dh; g_win = w;
+-    if (rw == dw && rh == dh) fprintf(stderr, "[present] UA_PRESENT_THREAD: Unity's %dx%d frames shown by a present thread\n", rw, rh);
+-    else fprintf(stderr, "[present] UA_PRESENT_THREAD: Unity's %dx%d frames shown by a present thread, scaled to %dx%d\n", rw, rh, dw, dh);
++    g_fw = fw; g_fh = fh; g_fx = (dw - fw) / 2; g_fy = (dh - fh) / 2;
++    if (fw != dw || fh != dh)
++        fprintf(stderr, "[present] centered %dx%d at %d,%d on %dx%d\n", fw, fh, g_fx, g_fy, dw, dh);
++    if (rw == fw && rh == fh) fprintf(stderr, "[present] UA_PRESENT_THREAD: Unity's %dx%d frames shown by a present thread\n", rw, rh);
++    else fprintf(stderr, "[present] UA_PRESENT_THREAD: Unity's %dx%d frames shown by a present thread, scaled to %dx%d\n", rw, rh, fw, fh);
+ }
+
+ int glpresent_active(void) { return g_win != NULL; }
+@@ -332,6 +348,7 @@ void glpresent_swap_interval(int interval)
+ int glpresent_swap(void)
+ {
+     ring *r = t_ring;
++    if (!g_started && !r) present_start_failed("could not allocate the frame buffers");
+     if (!r) return -1;
+     if (!g_started) {                           // the first swap: the present thread, its context sharing this one
+         g_started = 1;
+@@ -339,8 +356,7 @@ int glpresent_swap(void)
+         g_pctx = g_win->create_context(g_win->user, r->ctx);
+         pthread_t t;
+         if (!g_pctx || pthread_create(&t, NULL, present_main, NULL) != 0) {
+-            fprintf(stderr, "[present] no present context or thread: frames are not shown\n");
+-            return -1;
++            present_start_failed("could not create the context or worker");
+         }
+         pthread_detach(t);
+         g_running = 1;
+@@ -397,14 +413,14 @@ const so_shim *glpresent_table(void *(*next)(const char *name), int sync)
+ #undef N
+ #define L(f) *(void **)&D.f = gl_driver("gl" #f)
+     L(BindFramebuffer); L(GenFramebuffers); L(FramebufferTexture2D); L(BlitFramebuffer); L(InvalidateFramebuffer);
+-    L(FenceSync); L(WaitSync); L(DeleteSync); L(Flush); L(ReadPixels);
++    L(FenceSync); L(WaitSync); L(DeleteSync); L(Flush); L(ReadPixels); L(ClearColor); L(Clear);
+ #undef L
+     if (!r_BindFramebuffer || !r_GetIntegerv || !r_GetFramebufferAttachmentParameteriv || !r_InvalidateFramebuffer || !r_DrawBuffers ||
+         !r_ReadBuffer || !r_GenTextures || !r_BindTexture || !r_TexStorage2D || !r_TexParameteri || !r_GenRenderbuffers ||
+         !r_BindRenderbuffer || !r_RenderbufferStorage || !r_GenFramebuffers || !r_FramebufferTexture2D || !r_FramebufferRenderbuffer ||
+         !r_CheckFramebufferStatus || !r_FenceSync || !r_WaitSync || !r_DeleteSync || !r_Flush || !D.BindFramebuffer ||
+         !D.GenFramebuffers || !D.FramebufferTexture2D || !D.BlitFramebuffer || !D.InvalidateFramebuffer || !D.FenceSync || !D.WaitSync ||
+-        !D.DeleteSync || !D.Flush) {
++        !D.DeleteSync || !D.Flush || (thread && (!D.ClearColor || !D.Clear))) {
+         fprintf(stderr, "[present] GLES 3 functions missing: %s off\n", thread ? "UA_PRESENT_THREAD" : "the turned panel's frame");
+         return g_shims;
+     }
+diff --git a/runtime/host/glpresent.h b/runtime/host/glpresent.h
+index ae6cf01..c185cdb 100644
+--- a/runtime/host/glpresent.h
++++ b/runtime/host/glpresent.h
+@@ -16,7 +16,7 @@ typedef struct glpresent_window {
+     void (*swap_interval)(void *user, int interval);
+     void *user;
+ } glpresent_window;
+-void glpresent_start(int rw, int rh, int dw, int dh, const glpresent_window *w);   // on from here
++void glpresent_start(int rw, int rh, int dw, int dh, int fw, int fh, const glpresent_window *w);
+ int glpresent_active(void);
+ // No thread (fbdev.c's UA_ROTATE): Unity's framebuffer 0 is one rw x rh frame of the host's on the thread
+ // whose context is made current with the window (glpresent_made_current); display.c draws it onto the
+diff --git a/runtime/host/exports.list b/runtime/host/exports.list
+index 406a3c0..12094d8 100644
+--- a/runtime/host/exports.list
++++ b/runtime/host/exports.list
+@@ -2,4 +2,5 @@
+    ioctl: fbdev.c's wrapper, which the GLES driver's flips (FBIOPAN_DISPLAY) must reach. */
+ {
+   ioctl;
++  jitwarm_finish_startup;
+ };
+diff --git a/runtime/host/jitwarm.c b/runtime/host/jitwarm.c
+index 0c085dc..a822de6 100644
+--- a/runtime/host/jitwarm.c
++++ b/runtime/host/jitwarm.c
+@@ -110,6 +110,8 @@ static int g_on, g_installed;
+ static int g_mode;                  // UA_JIT_WARM: 0 =1/=2 (list and compile ahead), 1 learn (list only), 2 read (compile ahead only)
+ static int g_thread_set;            // UA_JIT_WARM_THREAD given
+ static double g_budget = 0.004;
++static double g_startup_deadline;
++static int g_startup_finished;
+ static long g_frame;
+ static char *(*m_full_name)(void *method, int signature);
+ static void (*m_free)(void *);
+@@ -486,6 +488,26 @@ static void on_done(void *prof, void *method, void *jinfo)
+     if (m_free) m_free(n);
+ }
+
++static void finish_startup(const char *reason)
++{
++    if (!__atomic_exchange_n(&g_startup_finished, 1, __ATOMIC_RELAXED))
++        fprintf(stderr, "[jitwarm] stopped compiling ahead: %s\n", reason);
++}
++
++// Called by a port before a save or new game starts loading.
++void jitwarm_finish_startup(void)
++{
++    if (g_startup_deadline > 0) finish_startup("gameplay loading");
++}
++
++static int startup_finished(void)
++{
++    if (g_startup_deadline <= 0) return 0;
++    if (!__atomic_load_n(&g_startup_finished, __ATOMIC_RELAXED) && now() >= g_startup_deadline)
++        finish_startup("startup budget expired");
++    return __atomic_load_n(&g_startup_finished, __ATOMIC_RELAXED);
++}
++
+ void jitwarm_init(void)
+ {
+     const char *e = getenv("UA_JIT_WARM");
+@@ -494,6 +516,10 @@ void jitwarm_init(void)
+     if (e && !strcmp(e, "learn")) { g_mode = 1; g_on = 2; }
+     else if (e && !strcmp(e, "read")) { g_mode = 2; g_on = 2; }
+     else g_on = e && *e && *e != '0' ? (atoi(e) >= 2 ? 2 : 1) : 0;
++    if (g_on && g_mode != 1 && (e = getenv("UA_JIT_WARM_STARTUP_SEC"))) {
++        double seconds = atof(e);
++        if (seconds > 0) g_startup_deadline = now() + seconds;
++    }
+     if ((e = getenv("UA_JIT_WARM_MS")) && atof(e) >= 0) g_budget = atof(e) / 1000;
+     if ((e = getenv("UA_JIT_WARM_DEFER")) && !strcmp(e, "0")) g_defer = 0;
+     if ((e = getenv("UA_JIT_WARM_CHECK")) && *e && *e != '0') g_check = atoi(e) >= 2 ? 2 : 1;
+@@ -744,7 +770,7 @@ static void install(void)
+ static void warm_step(double end, int retry)
+ {
+     double t0 = now();
+-    while (g_next < g_list_n && now() < end) {
++    while (g_next < g_list_n && now() < end && !startup_finished()) {
+         struct entry *x = &g_list[g_next];
+         void *img = m_image_loaded(x->image);  // (Unity loads the game's assemblies before its first frame)
+         if (img && x->idx >= 0 && strcmp(g_fid[x->idx].guid, loaded_guid(x->image))) {
+@@ -780,7 +806,7 @@ static void warm_step(double end, int retry)
+     }
+     // the methods waiting for a class's static constructor: tried again every 30 frames once the list is through
+     if (g_next >= g_list_n && g_wait_n && retry)
+-        for (size_t i = 0; i < g_wait_n && now() < end; ) {
++        for (size_t i = 0; i < g_wait_n && now() < end && !startup_finished(); ) {
+             struct waiting *w = &g_wait[i];
+             void *k = NULL;
+             int ok = class_ok(w->k) ? warm_ok(w->m, &k) : 0;
+@@ -819,7 +845,7 @@ static void *warm_thread(void *a)
+     long round = 0;
+     for (;;) {
+         int retry = ++round % 50 == 0;     // (the waiting ones every ~0.5 s once the list is through)
+-        if (g_next >= g_list_n && !g_wait_n) break;
++        if (startup_finished() || (g_next >= g_list_n && !g_wait_n)) break;
+         warm_step(now() + 0.004, retry);
+         usleep(g_next >= g_list_n ? 10000 : 500);
+     }
+@@ -831,6 +857,7 @@ void jitwarm_frame(void)
+     if (!g_on) return;
+     if (!g_installed) { install(); return; }
+     ++g_frame;
++    if (startup_finished()) return;
+     if (g_thread) {
+         if (g_frame == 59) g_domain = jitwarm_domain_get ? jitwarm_domain_get() : NULL;
+         if (g_frame >= 60 && !g_started) {
+diff --git a/runtime/host/jitwarm.h b/runtime/host/jitwarm.h
+index c4783b8..3767ab9 100644
+--- a/runtime/host/jitwarm.h
++++ b/runtime/host/jitwarm.h
+@@ -2,6 +2,7 @@
+ #pragma once
+ void jitwarm_set_dir(const char *data);   // the data folder holding the lists (default data/: ua_host sets <root>/data or UA_DATA_DIR)
+ void jitwarm_init(void);   // once, before Unity starts
++void jitwarm_finish_startup(void); // stop speculative compiles for a configured startup-only run
+ void jitwarm_frame(void);  // UnityMain, after each frame
+ void jitwarm_flush(void);  // waits until every queued line of the list is in its file (the host's end)
+ void jitwarm_flush_crash(void);   // the same from a signal handler: what is queued written, no waiting on locks

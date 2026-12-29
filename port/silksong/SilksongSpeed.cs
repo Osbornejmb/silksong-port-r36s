@@ -66,7 +66,9 @@ public static class SilksongSpeed
     // ---- Work done on a second thread while the logos show ----
 
     static bool prepared;
-    static AsyncOperationHandle<GameObject> poolFile, heroFile;    // kept, so both stay loaded for the next save
+    static AsyncOperationHandle<GameObject> poolFile, heroFile;
+    static bool jitStartupFinished;
+    [DllImport("__Internal")] static extern void jitwarm_finish_startup();
 
     /// <summary>Called when the logo scene starts. The save data's JSON description takes 1.1 s to
     /// build and the serializer keeps it, so build it before the title screen asks.</summary>
@@ -147,7 +149,7 @@ public static class SilksongSpeed
     /// yes at every door here (1.5 to 2.5 s each). Ask the system what is really left.</summary>
     public static bool MemoryIsShort()
     {
-        return MemoryLeft() < 250;
+        return MemoryIsLow(250, 96);
     }
 
     /// <summary>The same question before the next room is read. The old room is still there, so clearing frees less and
@@ -157,20 +159,29 @@ public static class SilksongSpeed
     {
         var file = new System.IO.FileInfo("Game_Data/StreamingAssets/aa/StandaloneLinux64/scenes_scenes_scenes/" + load.TargetSceneName.ToLowerInvariant() + ".bundle");
         int size = file.Exists ? (int)(file.Length >> 20) : 0;
-        return MemoryLeft() < Math.Max(150, 100 + 6 * size);
+        return MemoryIsLow(Math.Max(150, 100 + 6 * size), Math.Min(96, 32 + 2 * size));
     }
 
-    /// <summary>MB the game can still use. Swap alone says little: the game is meant to use it, so it is often nearly full.</summary>
-    static int MemoryLeft()
+    static bool MemoryIsLow(int combinedLimit, int physicalLimit)
     {
-        int available = 0, swap = 0;
-        foreach (string line in System.IO.File.ReadAllLines("/proc/meminfo"))
+        int available = -1, swap = 0;
+        try
         {
-            // "MemAvailable:     484756 kB"
-            if (line.StartsWith("MemAvailable:")) available = Megabytes(line);
-            if (line.StartsWith("SwapFree:")) swap = Megabytes(line);
+            foreach (string line in System.IO.File.ReadLines("/proc/meminfo"))
+            {
+                if (line.StartsWith("MemAvailable:", StringComparison.Ordinal)) available = Megabytes(line);
+                if (line.StartsWith("SwapFree:", StringComparison.Ordinal)) swap = Megabytes(line);
+            }
         }
-        return available + swap;
+        catch (System.IO.IOException) { return true; }
+        if (available < 0 || available + swap < combinedLimit) return true;
+        // Logical zram capacity is not physical headroom. Keep a reserve at scene
+        // boundaries on the 1.1 R36S profile so free swap cannot suppress cleanup.
+        bool pressure = available < physicalLimit && Application.unityVersion == "6000.0.61f1" &&
+            Environment.GetEnvironmentVariable("SILKSONG_R36S") == "1" &&
+            Environment.GetEnvironmentVariable("SILKSONG_R36S_MEMORY_PRESSURE") != "0";
+        if (pressure) Debug.Log($"[memory] room cleanup: {available} MiB available, {swap} MiB swap free");
+        return pressure;
     }
 
     static int Megabytes(string line)
@@ -233,6 +244,7 @@ public static class SilksongSpeed
         yield return new WaitForSecondsRealtime(1f);
         AsyncOperationHandle<GameObject> poolPrefab = game.LoadGlobalPoolPrefab();
         AsyncOperationHandle<GameObject> heroPrefab = game.LoadHeroPrefab();
+        ReleaseStartupPrefabs();
         while (!poolPrefab.IsDone || !heroPrefab.IsDone) yield return null;
         if (work != null || HeroController.SilentInstance != null) yield break;
         work = Steps(poolPrefab.Result, heroPrefab.Result);
@@ -244,6 +256,7 @@ public static class SilksongSpeed
     /// <summary>What the game waits for while a save opens, instead of the pool's prefab alone: the rest of the work, in longer slices.</summary>
     public static object PoolReady(object handle)
     {
+        FinishJitStartup();
         return Finish((AsyncOperationHandle<GameObject>)handle);
     }
 
@@ -252,6 +265,7 @@ public static class SilksongSpeed
         saveOpening = true;     // a new game does not call SaveChosen
         slice = 60;
         AsyncOperationHandle<GameObject> heroPrefab = GameManager.instance.LoadHeroPrefab();
+        ReleaseStartupPrefabs();
         while (!poolPrefab.IsDone || !heroPrefab.IsDone) yield return null;
         if (work == null) work = Steps(poolPrefab.Result, heroPrefab.Result);
         IEnumerator slices = Slices();
@@ -261,6 +275,7 @@ public static class SilksongSpeed
     /// <summary>Called when the player opens a save: the screen fades to black, so more of the work fits in a frame.</summary>
     public static void SaveChosen()
     {
+        FinishJitStartup();
         slice = 60;
         saveOpening = true;
         // Read the saved room meanwhile, the way the game does it when the hero dies: the loading thread
@@ -271,6 +286,31 @@ public static class SilksongSpeed
         typeof(GameManager).GetMethod("GetRespawnInfo", Hidden).Invoke(game, respawn);
         // a room that waits holds up all later loads: first let those the game blocks on finish
         AsyncLoadOrderingManager.DoActionAfterAllLoadsComplete(() => ScenePreloader.SpawnPreloader((string)respawn[0], UnityEngine.SceneManagement.LoadSceneMode.Additive));
+    }
+
+    static void ReleaseStartupPrefabs()
+    {
+        // GameManager has acquired the same Addressables operations. Its handles
+        // now control their lifetime, including when it unloads the prefabs.
+        ReleaseStartupPrefab(ref poolFile);
+        ReleaseStartupPrefab(ref heroFile);
+    }
+
+    static void ReleaseStartupPrefab(ref AsyncOperationHandle<GameObject> handle)
+    {
+        if (handle.IsValid()) Addressables.Release(handle);
+        handle = default;
+    }
+
+    static void FinishJitStartup()
+    {
+        if (jitStartupFinished || Environment.GetEnvironmentVariable("SILKSONG_R36S") != "1") return;
+        jitStartupFinished = true;
+        try { jitwarm_finish_startup(); }
+        catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException)
+        {
+            // Older hosts can still run the managed helper.
+        }
     }
 
     static IEnumerator Slices()

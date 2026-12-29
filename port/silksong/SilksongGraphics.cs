@@ -143,13 +143,17 @@ public class SilksongGraphics : MonoBehaviour
     static bool slowBefore;    // the 60 pictures before these were slow too: not a single hitch
     static int pictures;       // drawn since measureFrom
     static float measureFrom;
+    int loggedWidth = -1, loggedHeight = -1, loggedLevel = -1;
 
     static void SetPictureSize()
     {
-        if (Has(Cut.TinyPicture)) CameraRenderScaled.Resolution = new ScreenRes(256, 160);
-        else if (Has(Cut.SmallPicture) || smaller) CameraRenderScaled.Resolution = new ScreenRes(352, 220);
-        else if (Has(Cut.MediumPicture)) CameraRenderScaled.Resolution = new ScreenRes(512, 320);
-        else CameraRenderScaled.Resolution = new ScreenRes(0, 0);
+        int width = 0, height = 0;
+        if (Has(Cut.TinyPicture)) { width = 256; height = 160; }
+        else if (Has(Cut.SmallPicture) || smaller) { width = 352; height = 220; }
+        else if (Has(Cut.MediumPicture)) { width = 512; height = 320; }
+        CameraRenderScaled.Resolution = new ScreenRes(width, height);
+        if (r36s)
+            Debug.Log($"[graphics] {Names[Level]} requested world {width}x{height} (0x0 is full size)");
     }
 
     /// <summary>60 pictures take 2 seconds. When they took longer, the room is too heavy: draw it smaller until the next door.</summary>
@@ -217,6 +221,19 @@ public class SilksongGraphics : MonoBehaviour
             description.text = Descriptions[Level];
         }
         if (Has(Cut.SmallerWhenHeavy)) WatchSpeed();
+        if (r36s)
+        {
+            var target = scene.targetTexture;
+            int width = target ? target.width : scene.pixelWidth;
+            int height = target ? target.height : scene.pixelHeight;
+            if (width != loggedWidth || height != loggedHeight || level != loggedLevel)
+            {
+                loggedWidth = width;
+                loggedHeight = height;
+                loggedLevel = level;
+                Debug.Log($"[graphics] {Names[Level]} world camera {width}x{height} ({(target ? "texture" : "viewport")})");
+            }
+        }
         // On R36S, keep the game's background cameras rendering every frame.
         // Potato alone suppresses the far background.
         if (r36s && !Has(Cut.NoBackground)) return;

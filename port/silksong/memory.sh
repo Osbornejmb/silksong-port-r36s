@@ -11,11 +11,19 @@ only_zram() { awk 'NR > 1 { n++; if ($1 !~ /zram/) other = 1 } END { exit !(n &&
 settings() {
   if only_zram; then
     # Move what the game seldom touches to compressed memory, one page at a time, so its files can stay in memory.
-    echo "/proc/sys/vm/swappiness 200"
+    if [ "${SILKSONG_R36S:-0}" = 1 ]; then
+      echo "/proc/sys/vm/swappiness 133 100"
+    else
+      echo "/proc/sys/vm/swappiness 200"
+    fi
     echo "/proc/sys/vm/page-cluster 0"
   fi
-  # The game reads small pieces of its files: do not read far past each piece.
-  [ -z "$card" ] || echo "/sys/block/$card/queue/read_ahead_kb 32"
+  # Preserve the firmware value when requested for storage troubleshooting.
+  read_ahead=${SILKSONG_SD_READ_AHEAD_KB:-32}
+  case $read_ahead in
+    *[!0-9]*) ;;
+    *) [ -z "$card" ] || echo "/sys/block/$card/queue/read_ahead_kb $read_ahead" ;;
+  esac
   # Some kernels keep up to 32 MB for tracing, which the game does not use. (4 KB for each CPU core)
   echo "/sys/kernel/debug/tracing/buffer_size_kb 4"
 }
@@ -47,14 +55,16 @@ start)
   if [ ! -d /sys/kernel/debug/tracing ] && mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null; then
     touch $was.debugfs
   fi
-  settings | while read -r file value; do
+  settings | while read -r file value fallback; do
     [ -w "$file" ] || continue
     old=$(cut -d' ' -f1 "$file")
-    # an older kernel can refuse a value: then its own stays
-    if echo "$value" 2>/dev/null > "$file"; then
-      echo "$file $old"
-      echo "[memory] $file: $old to $value" >&2
+    if ! echo "$value" > "$file" 2>/dev/null; then
+      # Older kernels cap swappiness at 100.
+      [ -n "$fallback" ] && echo "$fallback" > "$file" 2>/dev/null || continue
+      value=$fallback
     fi
+    echo "$file $old"
+    echo "[memory] $file: $old to $value" >&2
   done > $was.new
   # started twice without a stop: the first list has the system's own values
   [ -f $was ] || mv $was.new $was
