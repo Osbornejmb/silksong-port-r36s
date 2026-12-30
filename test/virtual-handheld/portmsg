@@ -1,0 +1,6 @@
+#!/bin/bash
+# Stands where PortMaster's portmsg is: the real one draws the screen to a file, then this waits like it does.
+while [ $# -gt 0 ]; do [ "$1" = --text ] && text=$2; shift; done
+printf '%s %s\n' "$(date +%s)" "$(echo "$text" | grep . | paste -sd'|')" >> "$SCREENS"
+"$(dirname "$0")/portmsg.real" --snapshot "$SHOTS/screen-$(date +%s%N).bmp" --size 640x480 --type info --text "$text" > /dev/null 2>&1
+exec sleep 9999
