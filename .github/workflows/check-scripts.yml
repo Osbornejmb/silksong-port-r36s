@@ -10,10 +10,10 @@ jobs:
       # A typo in one of these scripts would stop the game from starting.
       - name: Look for syntax errors
         run: |
-          for script in port/*.sh port/silksong/*.sh; do
+          for script in port/*.sh port/silksong/*.sh test/virtual-handheld/*.sh; do
             echo "$script"
             bash -n "$script"
           done
           sh -n port/silksong/zram.sh
       - name: Look for common shell mistakes
-        run: shellcheck --shell=bash --severity=error port/*.sh port/silksong/*.sh
+        run: shellcheck --shell=bash --severity=error port/*.sh port/silksong/*.sh test/virtual-handheld/*.sh

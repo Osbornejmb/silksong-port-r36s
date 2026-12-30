@@ -134,6 +134,10 @@ bash port/silksong/package-first-launch.sh "$PATCHED_PMU" "$LOCAL_DONORS" "$BUIL
 
 `pace.so` needs a C compiler for ARM64 Linux with glibc 2.30 or older. Set it with `AARCH64_CC`, for example `AARCH64_CC="zig cc -target aarch64-linux-gnu.2.28"`.
 
+## Test without a handheld
+
+[A virtual handheld](test/virtual-handheld/README.md) installs a release over a real copy of the game, breaks things on purpose and starts the game. It runs on a 64-bit ARM computer such as a Raspberry Pi 5.
+
 ## Credits
 
 Thanks to Wild1walker for [PortMaster Unity](https://github.com/wild1walker/portmaster-unity), the runtime and conversion tools used by this port.

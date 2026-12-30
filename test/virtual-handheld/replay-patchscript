@@ -1,0 +1,11 @@
+#!/bin/bash
+# Stands where the real setup is: plays back its log in a few minutes instead of an hour.
+sleep 2   # time to see the first screen
+while IFS= read -r l; do
+  echo "$l"
+  case "$l" in *textures:*) sleep 0.25 ;; *' s)') sleep 3.2 ;; esac
+done < /root/replay.txt
+cp /root/master/Silksong.apk "$GAMEDIR/"
+touch "$GAMEDIR/.setup_done" "$GAMEDIR/.silksong-full-map-atlas"
+atlas="$GAMEDIR/Game_Data/StreamingAssets/aa/StandaloneLinux64/atlases_assets_assets/sprites/_atlases"
+mkdir -p "$atlas"; echo x > "$atlas/hornet_map.spriteatlas.bundle"
