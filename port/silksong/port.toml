@@ -9,7 +9,7 @@ availability = "paid"
 genres = ["action", "adventure", "platformer"]
 desc = "Experimental native ARM Linux port of Hollow Knight: Silksong."
 inst = "Supply your own GOG or Steam Linux game files."
-setup_time = "about 80 minutes on a Miyoo Flip"
+setup_time = "about 90 minutes for 1.0 and 110 minutes for 1.1 on a Miyoo Flip"
 
 [game]
 data = "Hollow Knight Silksong_Data"

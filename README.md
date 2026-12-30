@@ -20,13 +20,13 @@ In a 170-second Dark Lace run on an R36S, Silksong 1.1 averaged **29.0 FPS on Lo
 - **Miyoo Flip** (spruceOS 4.6.0)
 - **RG353V** (64-bit dArkOS)
 
-The compatibility reports above cover earlier builds. The alpha.9 hardware result above is from the R36S.
+The RG353V report covers an earlier build. On a Miyoo Flip, clean alpha.9 installs of Silksong 1.0 and 1.1 both worked: setup, a new game, saving and starting again. Only the first area was played. The FPS result above is from the R36S.
 
 ## Fresh install
 
 Extract the release ZIP into the card’s `ports/` folder. Copy the GOG Linux installer, extracted GOG game files, or Steam Linux game files to `ports/silksong/gamedata/` and open **Hollow Knight - Silksong** from the handheld’s Ports menu. Keep your original installer elsewhere and allow about 24 GB for a fresh conversion.
 
-The first launch converts the game on the handheld. The earlier setup took about 80 minutes on a Miyoo Flip. R36S setup time is unverified. Plug in the charger. The setup screen shows stages, elapsed time and available conversion counts. If interrupted, launch again to resume where possible. See `ports/silksong/patchlog.txt` for details.
+The first launch converts the game on the handheld. With alpha.9 this took 89 minutes for 1.0 and 109 minutes for 1.1 on a Miyoo Flip. R36S setup time is unverified. Plug in the charger. The setup screen shows stages, elapsed time and available conversion counts. If interrupted, launch again to resume where possible. See `ports/silksong/patchlog.txt` for details.
 
 Setup may use up extracted game files in `gamedata/`. Original archives and installers are kept, along with unrelated files beside the game. Remove the installer yourself after setup if you need the space. There is no `keep_installers` option.
 
