@@ -18,7 +18,7 @@ finish() { echo; [ $fails = 0 ] && echo "ALL PASSED" || echo "$fails FAILED"; [ 
 # Put the installed game back as it was at the start, with a small stand-in for the game itself.
 reset() {
   pkill -9 -x ua_host; rm -rf $G/setup $G/save-backup* $G/.native-ui.* /tmp/silksong-update-error $G/data $G/managed-alpha4 $G/zram.log
-  cp -R $M/data $M/managed-alpha4 $G/; cp $M/Silksong.apk $G/; touch $G/.silksong-alpha4 $G/.setup_done; stand_in
+  cp -R $M/data $M/managed-alpha4 $G/; cp $M/Silksong.apk $M/port.env $G/; touch $G/.silksong-alpha4 $G/.setup_done; stand_in
 }
 stand_in() { printf '#!/bin/bash\necho "GAME STARTED"\nenv | grep -E "^(UA_|LD_PRE|SILK)" > /tmp/game-env; cat /proc/sys/vm/swappiness /proc/swaps > /tmp/game-system\n' > $G/ua_host; }
 release() { cp -R $N/. $G/; stand_in; }    # what extracting a new ZIP does
@@ -49,10 +49,16 @@ check "the game uses the copy" grep -q 'UA_MONO64_MANAGED=.*managed-speed' /tmp/
 grep '^wrote\|^FAIL\|^ok .*silksong-speed' $G/log.txt | cut -c1-110
 echo 'export SILKSONG_SPEED=0' >> $G/port.env; launch
 check "SILKSONG_SPEED=0 uses the normal code" grep -q 'UA_MONO64_MANAGED=.*managed-alpha4' /tmp/game-env
-release; printf '#!/bin/sh\nexit 1\n' > $G/setup/asmpatch; launch
+release; echo 'export SILKSONG_SPEED=1' >> $G/port.env
+printf '#!/bin/sh\necho called >> "$(dirname "$0")/asmpatch-calls"\nexit 1\n' > $G/setup/asmpatch
+rm -f $G/setup/asmpatch-calls; launch
+check "the failing patcher ran" test "$(wc -l < $G/setup/asmpatch-calls)" = 1
 check "a failed patch still starts the game" started
-check "and tries again at the next launch" test -s $G/setup/SilksongSpeed.dll
+check "the patch inputs are kept for retry" test -s $G/setup/SilksongSpeed.dll
 check "with the normal code" grep -q 'UA_MONO64_MANAGED=.*managed-alpha4' /tmp/game-env
+launch
+check "the failing patcher is retried at the next launch" test "$(wc -l < $G/setup/asmpatch-calls)" = 2
+check "the retry still starts the game" started
 fi
 
 if [ -f $N/memory.sh ]; then
@@ -76,8 +82,12 @@ reset; release; launch 300
 check "pace.so is loaded, the game may run at 60" grep -c 'LD_PRELOAD=.*pace.so\|UA_FRAME_RATE=60' /tmp/game-env
 echo 'export UA_PACE=0' >> $G/port.env; launch
 check "UA_PACE=0: not loaded" not grep -q LD_PRELOAD /tmp/game-env; check "and 30 as before" grep -q 'UA_FRAME_RATE=30' /tmp/game-env
-D=$XDG_DATA_HOME/PortMaster/device_info.txt; cp $D /tmp/device_info; sed -i 's/^DEVICE_NAME=.*/DEVICE_NAME="R36S"/' $D; release; launch 300
+D=$XDG_DATA_HOME/PortMaster/device_info.txt; cp $D /tmp/device_info; sed -i 's/^DEVICE_NAME=.*/DEVICE_NAME="R36S"/' $D; release
+echo 'unset SILKSONG_R36S_PACE' >> $G/port.env; launch 300
 check "R36S: own graphics profile" grep -qx 'SILKSONG_R36S=1' /tmp/game-env
+check "R36S: pace.so is off by default" not grep -q 'LD_PRELOAD=.*pace.so' /tmp/game-env
+check "R36S: default keeps 30 FPS" test "$(grep -cx 'UA_PACE=0\|UA_FRAME_RATE=30' /tmp/game-env)" = 2
+echo 'export SILKSONG_R36S_PACE=1' >> $G/port.env; launch
 check "R36S: the leak fix is on" grep -q 'LD_PRELOAD=.*pace.so' /tmp/game-env
 check "R36S: no pacing, 30 as before" test "$(grep -cx 'UA_PACE=1\|UA_FRAME_RATE=30' /tmp/game-env)" = 2
 check "R36S: job threads as before" not grep -q UA_UNITY_ARGS /tmp/game-env
